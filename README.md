@@ -129,7 +129,7 @@ AsyncSpark uses a formalized constitution to enforce coding standards and archit
 - **CI/CD Enforcement**: GitHub Actions fails builds on coverage < 80% or async violations
 - **Audit Reports**: New reports belong in `.devspark.work/audit/`.
 
-**Historical Audit**: [2026-02-09_results.md](.archive/2026-12-09/documentation/copilot/audit/2026-02-09_results.md) - recorded 90% Constitution compliance at that time.
+**Verification**: See the [verification guide](.knowledge/guides/VERIFICATION_GUIDE.md) for the current build, dependency audit, test, and coverage requirements.
 
 ## API Documentation with Scalar
 
@@ -272,7 +272,7 @@ DevSpark commands provide constitution-aware development assistance:
 
 **Entry points**: [.codex/prompts/](.codex/prompts/). Existing [SpecKit agents](.github/agents/) remain compatibility entry points for the matching DevSpark workflows.
 
-Current guidance lives in `.knowledge/`. Active research, including the [async HTTP research report](.devspark.work/research/deep-research-report.md), lives in `.devspark.work/`. Completed reports and superseded tooling are retained under dated `.archive/` folders.
+Current guidance lives in `.knowledge/`, including the [API learning guide](.knowledge/guides/API_LEARNING_GUIDE.md). Active research lives in `.devspark.work/`. Completed reports and superseded tooling are retained under dated `.archive/` folders.
 
 ## Additional Resources
 
