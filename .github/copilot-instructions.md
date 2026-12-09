@@ -2,7 +2,7 @@
 
 ## Constitution Compliance (MANDATORY)
 
-**BEFORE making ANY code changes**, you MUST review and comply with the AsyncSpark Constitution located at `/.documentation/memory/constitution.md`.
+**BEFORE making ANY code changes**, you MUST review and comply with the AsyncSpark Constitution located at `/.knowledge/governance/constitution.md`.
 
 All code generation, modifications, and refactoring MUST adhere to the following principles:
 
@@ -51,9 +51,14 @@ When generating or modifying code, verify:
 ## Documentation Organization
 
 All generated documentation MUST follow this structure:
-- **Copilot session notes**: `/.documentation/copilot/session-{YYYY-MM-DD}/`
-- **Domain-specific docs**: `/.documentation/{domain}/` (e.g., guides, troubleshooting, migrations)
-- **README.md**: Root level ONLY (exception to the rule)
+- **Current governance and knowledge**: `/.knowledge/` (constitution in `governance/`)
+- **Published guides**: `/.knowledge/guides/`
+- **Active research, session notes, plans, audits, and reviews**: `/.devspark.work/`
+- **Team and personal customizations**: `/.devspark.work/`; stock framework files remain in `/.devspark/`
+- **Completed or superseded artifacts**: `/.archive/{YYYY-MM-DD}/`
+- **Project overview**: Root `README.md`
+
+Use `/devspark-<command>` workflows. Existing `/speckit.<command>` agent entry points resolve the matching DevSpark prompt through personal overrides, team overrides, then stock defaults.
 
 ## Azure Development
 
@@ -61,7 +66,7 @@ All generated documentation MUST follow this structure:
 
 ## Reference Links
 
-- Constitution: `/.documentation/memory/constitution.md`
-- Spec Template: `/.documentation/templates/spec-template.md`
-- Plan Template: `/.documentation/templates/plan-template.md`
-- Tasks Template: `/.documentation/templates/tasks-template.md`
+- Constitution: `/.knowledge/governance/constitution.md`
+- Spec Template: `/.devspark/templates/spec-template.md`
+- Plan Template: `/.devspark/templates/plan-template.md`
+- Tasks Template: `/.devspark/templates/tasks-template.md`

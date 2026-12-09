@@ -24,7 +24,7 @@ AsyncSpark demonstrates enterprise-grade async programming patterns with enforce
 - **Resilience Patterns**: Polly integration via WebSpark.HttpClientUtility with retry, timeout, and circuit breaker policies
 - **Clean Architecture**: Dependency injection, decorator pattern, interface-based design
 - **Interactive API Documentation**: Scalar-powered API explorer with live testing
-- **SpecKit Development Workflow**: Constitution validation, automated audits, PR reviews, feature planning
+- **DevSpark Development Workflow**: Constitution validation, automated audits, PR reviews, feature planning
 
 ## Project Structure
 
@@ -34,8 +34,11 @@ AsyncSpark.Web/               # ASP.NET Core web application with API endpoints
 AsyncSpark.Weather/           # Weather service integration demonstrating external API patterns
 AsyncSpark.Tests/             # MSTest + Moq unit tests
 AsyncSpark.Console/           # Console application demos
-.documentation/               # Constitution, guides, templates, audit reports
-.github/                      # CI/CD workflows, SpecKit agents, Copilot instructions
+.knowledge/                   # Current constitution and published guides
+.devspark.work/               # Active research, plans, audits, and customizations
+.archive/                     # Dated historical reports and superseded tooling
+.devspark/                    # Installed DevSpark commands, templates, and scripts
+.github/                      # CI/CD workflows, compatibility agents, Copilot instructions
 .editorconfig                 # C# code style enforcement
 ```
 
@@ -49,7 +52,7 @@ Each pattern links to specific code implementing the technique:
 
 **Pattern**: All library async methods use `.ConfigureAwait(false)` to prevent deadlocks when consumed by UI threads.
 
-**Test**: [HttpGetCallServiceTests.cs](AsyncSpark.Tests/HttpGetCall/HttpGetCallServiceTests.cs)
+**Related tests**: [HttpGetCallResultsTests.cs](AsyncSpark.Tests/HttpGetCall/HttpGetCallResultsTests.cs)
 
 ### 2. CancellationToken Threading
 
@@ -97,8 +100,6 @@ Each pattern links to specific code implementing the technique:
 
 **Pattern**: Safely execute fire-and-forget tasks with exception handling and logging.
 
-**Test**: [AsyncFireAndForgetUtilityTests.cs](AsyncSpark.Tests/FireAndForget/AsyncFireAndForgetUtilityTests.cs)
-
 ### 8. No Blocking Calls
 
 **All Controllers**: Never use `.Result`, `.Wait()`, or `.GetAwaiter().GetResult()` - always `await`.
@@ -109,9 +110,9 @@ Each pattern links to specific code implementing the technique:
 
 AsyncSpark uses a formalized constitution to enforce coding standards and architectural patterns.
 
-**Constitution**: [.documentation/memory/constitution.md](.documentation/memory/constitution.md)
+**Constitution**: [.knowledge/governance/constitution.md](.knowledge/governance/constitution.md)
 
-**Version**: 1.0.0 | **Ratified**: 2026-02-09
+**Version**: 1.0.1 | **Ratified**: 2026-02-09
 
 ### Five Core Principles
 
@@ -123,12 +124,12 @@ AsyncSpark uses a formalized constitution to enforce coding standards and archit
 
 ### Automated Compliance
 
-- **Site Audit**: `/speckit.site-audit` - Comprehensive codebase audit against constitution
-- **PR Review**: `/speckit.pr-review` - Constitution-aware pull request reviews
+- **Site Audit**: `/devspark-site-audit` - Comprehensive codebase audit against constitution
+- **PR Review**: `/devspark-pr-review` - Constitution-aware pull request reviews
 - **CI/CD Enforcement**: GitHub Actions fails builds on coverage < 80% or async violations
-- **Audit Reports**: [.documentation/copilot/audit/](.documentation/copilot/audit/)
+- **Audit Reports**: New reports belong in `.devspark.work/audit/`.
 
-**Latest Audit**: [2026-02-09_results.md](.documentation/copilot/audit/2026-02-09_results.md) - 90% Constitution compliance
+**Historical Audit**: [2026-02-09_results.md](.archive/2026-12-09/documentation/copilot/audit/2026-02-09_results.md) - recorded 90% Constitution compliance at that time.
 
 ## API Documentation with Scalar
 
@@ -150,7 +151,7 @@ Interactive API documentation using Scalar v2.12.36 with OpenAPI 3.1 specificati
 - **Weather Patterns** (`/api/weather/*`) - Real OpenWeatherMap API integration with caching, retry, parallel calls
 - **Health & Status** (`/health`, `/status`, `/api/status`) - Health checks, application status, build version
 
-**Detailed Documentation**: [API_LEARNING_GUIDE.md](.documentation/guides/API_LEARNING_GUIDE.md)
+**Detailed Documentation**: [API_LEARNING_GUIDE.md](.knowledge/guides/API_LEARNING_GUIDE.md)
 
 ## Technology Stack
 
@@ -225,11 +226,11 @@ dotnet run --project AsyncSpark.Web
 ### Run Constitution Audit
 
 ```bash
-# In GitHub Copilot Chat
-/speckit.site-audit
+# In Codex
+/devspark-site-audit
 ```
 
-Generates comprehensive audit report in `.documentation/copilot/audit/` validating:
+Generates comprehensive audit report in `.devspark.work/audit/` validating:
 
 - Async/await best practices compliance
 - ConfigureAwait(false) usage in library code
@@ -256,20 +257,22 @@ Generates comprehensive audit report in `.documentation/copilot/audit/` validati
 
 **Enforcement**: Pull requests cannot merge without passing coverage threshold.
 
-## SpecKit Development Workflow
+## DevSpark Development Workflow
 
-SpecKit agents provide constitution-aware development assistance:
+DevSpark commands provide constitution-aware development assistance:
 
-- `/speckit.constitution` - Create or update coding standards
-- `/speckit.site-audit` - Comprehensive codebase audit
-- `/speckit.pr-review` - Constitution-aware PR reviews
-- `/speckit.specify` - Create feature specifications
-- `/speckit.plan` - Generate implementation plans
-- `/speckit.tasks` - Break down work into actionable tasks
-- `/speckit.implement` - Execute tasks with validation
-- `/speckit.quickfix` - Rapid fixes with constitution validation
+- `/devspark-constitution` - Create or update coding standards
+- `/devspark-site-audit` - Comprehensive codebase audit
+- `/devspark-pr-review` - Constitution-aware PR reviews
+- `/devspark-specify` - Create feature specifications
+- `/devspark-plan` - Generate implementation plans
+- `/devspark-tasks` - Break down work into actionable tasks
+- `/devspark-implement` - Execute tasks with validation
+- `/devspark-quickfix` - Rapid fixes with constitution validation
 
-**Documentation**: [.github/agents/](.github/agents/), [.github/prompts/](.github/prompts/)
+**Entry points**: [.codex/prompts/](.codex/prompts/). Existing [SpecKit agents](.github/agents/) remain compatibility entry points for the matching DevSpark workflows.
+
+Current guidance lives in `.knowledge/`. Active research, including the [async HTTP research report](.devspark.work/research/deep-research-report.md), lives in `.devspark.work/`. Completed reports and superseded tooling are retained under dated `.archive/` folders.
 
 ## Additional Resources
 

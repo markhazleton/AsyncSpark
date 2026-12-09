@@ -7,8 +7,8 @@
         "speckit.implement": true
     },
     "chat.tools.terminal.autoApprove": {
-        ".documentation/scripts/bash/": true,
-        ".documentation/scripts/powershell/": true
+        ".devspark/scripts/bash/": true,
+        ".devspark/scripts/powershell/": true
     }
 }
 
