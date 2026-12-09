@@ -1,12 +1,20 @@
+---
+devspark_version: 9.7.0
+updated: 2026-12-09
+---
 # .NET 11 readiness assessment
 
-Reviewed: 2026-12-09. Repository HEAD: `8c145da`, plus the current uncommitted working tree.
+Current repository baseline: `1485b36`. This assessment combines the original static review of the
+[research report](../research/deep-research-report.md) with delivered audit repairs and the
+[WebSpark v3 package review](package-review.md). The [vision](vision.md) focuses the work on
+demonstrating C# async best practices when calling remote APIs.
 
-This is a static review of the [research report](../research/deep-research-report.md), application code,
-project files, existing tests, CI, Dockerfile, and the installed WebSpark.HttpClientUtility 2.5.0 package
-documentation. No application build, test suite, load test, dependency upgrade, or Azure inspection was
-performed. Existing coverage, production behavior, package compatibility on .NET 11, and performance
-remain unmeasured. The resulting [roadmap](roadmap.md) is a proposal.
+Local verification recorded 80/80 tests and 83.67% line coverage, with successful build/publish and
+clean dependency audits. The corresponding [hosted run](https://github.com/markhazleton/AsyncSpark/actions/runs/48361915562)
+passed audit/build but failed a remote timeout assertion (79/80); deployment was skipped.
+An isolated .NET 11 consumer proved v3 package compatibility, not full AsyncSpark readiness.
+Full application migration, production-host support, and performance comparisons remain unverified.
+The [tracker](tracker.md) distinguishes delivered parts from outstanding outcomes.
 
 ## Research verdict
 
@@ -20,8 +28,10 @@ and transport configuration owned by the host.
 | Runtime Async | Keep as an optional experiment after the ordinary `net11.0` release. Application opt-in remains preview, even though framework libraries use it. |
 | HttpClient lifetime | Keep `IHttpClientFactory`. Existing factory-created clients already share managed handlers; disposing those clients is valid. There is no justification for replacing every client with a singleton. |
 | Polly modernization | Adopt explicit modern HTTP resilience on application-owned transports. The repo already references Polly 8.6.6; its legacy policy syntax does not mean Polly 7 is installed. No `Microsoft.Extensions.Http.Polly` package reference was found. |
-| WebSpark integration | Retain its adapter initially. The installed API already accepts `ct`. Its shipped XML documents `EnableResilience` as false by default, so the current registration's caching/telemetry settings do not establish resilience. |
-| JSON/source generation | First resolve the existing serializer-contract mismatch with fixtures. Source generation is an optional later improvement for measured paths. |
+| WebSpark integration | Current app uses 2.5.0; weather ct propagation is delivered. Published v3 moves resilience into the named HttpClient and adds HybridCache. Its isolated .NET 11 consumer probe passed; adoption and explicit host policy remain. See the package review. |
+
+| JSON/source generation | The blanket weather serializer-mismatch claim is withdrawn: the 2.5.0/3.0.0 request-result paths use System.Text.Json. Retain actual-path fixtures; JsonTypeInfo is an optional later improvement for measured paths. |
+
 | Streaming samples | Adapt before copying: the sample client sets an infinite HttpClient timeout, while the create/stream/pagination samples do not establish a body deadline themselves. Require a bounded caller token or an operation deadline spanning headers and body. |
 | Numeric tuning | The sample connection lifetime, socket count, retry count, and timing budgets are examples. Derive AsyncSpark values from measurements and provider quotas. |
 | Evidence portability | The report contains opaque `turn...` citation markers instead of a portable bibliography. Use the direct primary-source links below when implementing; recheck package versions at that time. |
@@ -37,37 +47,37 @@ Sources: [Microsoft support policy](https://dotnet.microsoft.com/en-us/platform/
 Urgency below expresses this review's proposed implementation order. It is not a claim that a
 particular production exploit, outage, or regression was reproduced.
 
-### F01: Protect outbound destinations and credentials first
+### F01: Finish outbound destination and credential protection
 
-**Urgency: immediate.** [BulkCallsController](../../AsyncSpark.Web/Controllers/BulkCallsController.cs#L103)
-accepts an arbitrary endpoint from a form and sends it to the server-side HTTP service. No destination
-allowlist or connection-level address restriction is visible in that path. The antiforgery attribute
-does not constrain the destination. Redirects and DNS changes also need consideration.
+**Urgency: immediate.** [BulkCallsController](../../AsyncSpark.Web/Controllers/BulkCallsController.cs)
+still accepts an arbitrary endpoint from a form. Antiforgery does not constrain destinations;
+redirects and connection-time address behavior also require a deliberate policy.
 
-[OpenWeatherMapWeatherService](../../AsyncSpark.Weather/Services/OpenWeatherMapWeatherService.cs#L10)
-uses plain HTTP and interpolates the API key and unescaped location into the query string.
+Weather HTTPS and escaped query values were delivered in `9155e54`. The remaining diagnostic
+credential issue is separate: the published v3 URL sanitizer does not recognize OpenWeatherMap's
+appid name. The parameter is correctly sent, but a synthetic value survived sanitization in the
+[package probe](package-review.md#what-is-wrong-with-appid).
+Returned-error redaction does not protect earlier library logs.
 
-**Change:** use HTTPS and encoded query construction for weather; select bulk targets from a small
-configured set of trusted demo endpoints. Disable redirects for that client unless each hop is
-validated. Keep the internal Polly loopback transport separate from public destination policy.
-For any future arbitrary-internet mode, require connection-time address restrictions and egress
-controls rather than relying on URL parsing alone. Redact API-key query values and diagnostic bodies.
+**Change:** select trusted bulk targets, validate redirects, bound work, and isolate internal demo
+traffic. Obtain an upstream diagnostic redaction fix or implement an effective tested mitigation.
+Do not rename appid or alter its outbound value. Verify logs, traces, errors, UI and debug exports
+with synthetic secrets. This is a safety obligation, not a framework-compatibility blocker.
 
 [OWASP SSRF guidance](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html)
-supports allowlists and redirect controls.
+supports destination and redirect controls.
 
-### F02: Weather timeouts currently cannot cancel the weather request
+### F02: Preserve delivered weather cancellation through future changes
 
-**Urgency: immediate.** [IWeatherService](../../AsyncSpark.Weather/Interfaces/IWeatherService.cs#L5)
-has no cancellation parameter. The implementation calls the package without `ct`.
-[GetWeatherWithTimeout](../../AsyncSpark.Web/Controllers/Api/WeatherPatternsController.cs#L105)
-creates a linked token but checks it only after the weather call has finished. Retry and multi-city
-paths likewise check tokens around work without passing them into that work.
+**State: delivered part; retain regression coverage.** `9155e54` added tokens to current/forecast
+contracts, MVC/API consumers and package calls. Tests through the real request pipeline observe
+cancellation reaching the local HTTP handler. The adapter checks cancellation before and after the
+call, preserving caller semantics when the package converts cancellation into a result.
 
-**Change:** add and propagate `CancellationToken` through current weather, forecast, MVC, retry,
-and fan-out callers into `HttpSendRequestResultAsync(request, ct: token)`. Verify the package's
-cancellation-to-result behavior and preserve caller cancellation at the adapter boundary. A
-`WaitAsync` wrapper alone would stop waiting without proving that network work stopped.
+The isolated v3 probe confirmed that conversion still occurs: the handler stopped and the service
+returned a 408 result. Keep token guards and caller/deadline distinctions during adoption.
+This closes the original weather propagation gap; it does not close the separate worker/GET/bulk
+gaps in F03/F04/F08.
 
 ### F03: Mock cancellation can leave the underlying worker running
 
@@ -169,50 +179,53 @@ sanitized diagnostics, and truthful response metadata. Keep 408 demo semantics i
 define upstream timeout mapping and disconnected-client logging rather than assuming a client can
 receive a 499 response after disconnecting.
 
-### F09: Runtime, build, and deployment are not aligned
+### F09: Runtime, build, and deployment still need full alignment
 
-**Urgency: required for .NET 11.** All five projects target `net10.0`; no root `global.json` or
-shared build properties are present. The local machine already has SDK 11.0.101 and runtime 11.0.1.
-This establishes local tool availability, not application compatibility.
+**Urgency: required for the application migration.** All five projects remain net10.0; no root SDK
+pin exists. Shared build properties now enforce dependency audits but do not yet establish uniform
+nullable settings, deterministic identity or the complete .NET 11 toolchain.
 
-The [Dockerfile](../../AsyncSpark.Web/Dockerfile#L3) still uses .NET 6 SDK/runtime images, copies a
-nonexistent `OpenWeatherMapClient` project, and has no Node/Webpack build stage. The web project
-requires `npm run build` before build. Several project files explicitly disable deterministic builds
-and use wall-clock-generated assembly versions.
+Published WebSpark 3.0.0 ran successfully in a net11.0 consumer on runtime 11.0.1 with its compatible
+net10.0 asset. A package net11.0 target is not a demonstrated blocker. Package support CI/documentation
+would improve confidence; the whole application and hosting environment still need verification.
 
-**Change:** pin an approved .NET 11 SDK, align project/dependency versions, enable nullable/implicit
-usings consistently including tests, use reproducible build/version metadata, and validate breaking
-changes. Repair Docker or deliberately retire that delivery path. Build frontend assets once and
-publish the web project explicitly. Verify actual Azure runtime availability and configuration before
-choosing framework-dependent deployment; otherwise evaluate a supported self-contained/container
-delivery. Do not infer Azure support from the local SDK.
+The [Dockerfile](../../AsyncSpark.Web/Dockerfile) still uses .NET 6 images, references a removed
+project and lacks a Node/Webpack stage. Timestamp-based versions remain. CI now publishes the web
+project explicitly, but its .NET SDK/TFMs still target the existing platform.
 
-### F10: CI does not currently establish the promised pull-request gate
+**Change:** implement [ps-005](specs/ps-005-net11-runtime-and-package-alignment.md): pin the serviced
+SDK, align targets and appropriate packages, preserve compatible library assets, validate breaking
+changes and build artifacts. Inspect actual Azure runtime support and rollback during release
+preparation. Framework, package-adoption and redaction acceptance remain distinct.
 
-**Urgency: immediate.** The [workflow](../../.github/workflows/main_asyncspark.yml#L6)
-runs on main pushes and manual dispatch, not `pull_request`. Coverage parse failure emits a warning
-and continues. It installs an unpinned reporting tool, builds/publishes the solution broadly, and
-has no explicit job timeout. Existing tests use real sleeps and handcrafted Polly policies;
-they do not prove the production DI HTTP pipeline, weather transport, or middleware behavior.
+### F10: Delivered verification configuration still needs green hosted evidence
 
-**Change:** run build/test/coverage on PRs, make missing/unparseable coverage fail, preserve the
-constitution's 80% requirement, pin tools, bound jobs, and publish test/coverage evidence.
-Add offline handler and host integration tests for the real registered pipeline. Use controllable
-time for retry/cancellation tests. Keep production deployment limited to approved main/manual paths.
-Verify branch protection separately; YAML alone does not establish required checks.
+**Urgency: immediate.** `39adcf2` delivered PR validation, bounded jobs/tests, direct fail-closed
+Cobertura checking at the unchanged 80% threshold, offline host/pipeline tests and failure artifacts.
+`8e229ca` delivered compatible security updates and strict restore audits.
 
-### F11: Serialization settings and weather models disagree
+The local suite passed 80/80 at 83.67% coverage. The
+[hosted run](https://github.com/markhazleton/AsyncSpark/actions/runs/48361915562) passed audits/build
+but returned 200 where the remote timeout test expected 408; 79/80 tests passed and deployment was
+skipped. Do not represent local success as hosted success.
 
-**Urgency: verify early.** [Program](../../AsyncSpark.Web/Program.cs#L31) selects Newtonsoft.Json,
-while [weather models](../../AsyncSpark.Weather/Models/CurrentConditionsResponse.cs#L8) and
-[forecast models](../../AsyncSpark.Weather/Models/ForecastResponse.cs#L10) use
-`System.Text.Json`'s `JsonPropertyName`. Names such as `main`, `coord`, `list`, and `city` need deliberate
-mapping. This is a concrete configuration mismatch; an actual production mapping failure was not
-reproduced.
+**Change:** repair the actual cancellation path and the timing-sensitive test with controlled
+progress/time; retain the response contract and coverage gate. Verify a clean checkout and hosted
+run. Required-check settings remain unknown after a 403; YAML alone does not establish them.
 
-**Change:** use recorded current-weather, forecast, and error fixtures to establish the actual package
-behavior. Standardize this integration on System.Text.Json unless a documented compatibility need
-requires a separate Newtonsoft configuration. Treat null/malformed provider responses explicitly.
+### F11: Serializer selection needs path-specific verification
+
+**State: blanket defect claim withdrawn.** The global UseNewtonsoftJson option does not establish
+that weather responses are deserialized by Newtonsoft. Both
+[2.5.0](https://github.com/markhazleton/WebSpark.HttpClientUtility/blob/v2.5.0/WebSpark.HttpClientUtility/RequestResult/HttpRequestResultService.cs)
+and
+[3.0.0](https://github.com/markhazleton/WebSpark.HttpClientUtility/blob/v3.0.0/WebSpark.HttpClientUtility/RequestResult/HttpRequestResultService.cs)
+request-result implementations use System.Text.Json directly.
+The published-v3 probe mapped a JsonPropertyName field while the Newtonsoft option was enabled.
+
+**Change:** keep current-weather, forecast and error fixtures against the actual registered path,
+including Bootswatch's consumers before a global converter change. Handle malformed/null provider
+responses explicitly. Do not schedule a weather serializer rewrite from the configuration flag alone.
 
 ### F12: Observability and memory behavior need measured verification
 

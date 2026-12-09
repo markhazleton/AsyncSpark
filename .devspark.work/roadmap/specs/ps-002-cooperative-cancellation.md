@@ -10,38 +10,44 @@ delivery: []
 
 # ps-002: Cooperative cancellation through real work
 
+<!-- DevSpark version: 9.7.0 -->
+
 ## Outcome
 
 Request cancellation and deadlines stop the actual provider/simulation work and release resources.
-This closes F02/F03 and cancellation aspects of F04/F08 in the [assessment](../assessment.md), following
-the [roadmap](../roadmap.md).
+This fulfills the [vision](../vision.md) across the remaining mock, GET, bulk and remote paths.
 
 ## Current Reality
 
-Weather tokens are checked around uncancellable service calls. The package exposes a token that
-the adapter does not pass. Mock cancellation races the await while leaving a blocking worker alive.
-GET/decorator catch-all paths can hide cancellation.
+Weather/forecast tokens now reach the real request pipeline, and the adapter preserves caller
+cancellation even when the package returns an error result. That part is verified and delivered in `9155e54`, with host coverage added in `39adcf2`.
+The mock still races cancellation against a blocking worker; GET/decorator catch-all paths can hide
+cancellation. The hosted remote timeout test returned 200 rather than its expected 408 in
+[run 29](https://github.com/markhazleton/AsyncSpark/actions/runs/48361915562).
 
 ## Scope and Independence
 
-Correct cancellation contracts across the weather, GET, bulk, remote, and normal simulation paths.
-Dispose operation-owned cancellation resources and make cleanup outcomes truthful.
-Preserve documented educational contrasts without making them the normal reusable service path.
-Ship on the existing framework if the runtime upgrade has not yet landed.
+Correct the normal simulation and remaining GET, bulk and remote cancellation/resource contracts.
+Preserve provider cancellation, linked deadlines and explicit termination reasons through waiting,
+network/body work and cleanup. Replace timing-sensitive test assumptions with controlled evidence
+that real work stops; preserve the intended success/timeout response assertions.
+The outcome can ship on the existing runtime and package.
 
 ## Future Health
 
-A timeout on waiting must not be mistaken for cancellation of work. Preserve Task-based library
-contracts and distinguish caller cancellation, deadline expiration, and upstream failure.
+A cancelled await must not leave a worker running. Preserve Task-based contracts and distinguish
+caller cancellation, deadline expiration and upstream failure. Keep deliberate anti-pattern examples
+separate, opt-in and bounded. Do not depend on a newer runtime to repair application semantics.
 
 ## Dependencies and Decisions
 
-No delivered prerequisite. Coordinate behavior with the independent safety and verification work.
-Confirm how the installed package maps cancellation to results before relying on exception semantics.
+Coordinate hosted verification with [ps-003](ps-003-repeatable-verification.md).
+V3 also converts transport cancellation to a result, so the weather adapter's token guards remain
+important during [ps-004](ps-004-webspark-v3-remote-api-pipeline.md).
 
 ## Completion Expectations
 
-Controlled providers and instrumented workers demonstrate that activity stops, attempts cease, and
-permits/resources release after cancellation. Deadlines include body processing and admission waits.
-The response/telemetry contract preserves the reason for termination, and no background worker
-continues merely because the caller stopped awaiting it.
+Controlled providers and instrumented workers demonstrate activity stopping, attempts ceasing, and
+permits/resources releasing after cancellation. Deadlines cover admission and body processing.
+Cleanup metadata describes completed cleanup. Tests pass locally and in hosted CI without relying on
+a one-millisecond scheduler race, and the response/telemetry contract preserves termination reasons.
