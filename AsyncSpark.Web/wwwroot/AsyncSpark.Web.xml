@@ -344,11 +344,12 @@
             <param name="weatherService">Weather API client service</param>
             <param name="httpClientFactory">HTTP client factory for making requests</param>
         </member>
-        <member name="M:AsyncSpark.Web.Controllers.Api.WeatherPatternsController.GetWeatherSlow(System.String)">
+        <member name="M:AsyncSpark.Web.Controllers.Api.WeatherPatternsController.GetWeatherSlow(System.String,System.Threading.CancellationToken)">
              <summary>
              Basic async weather call - NO timeout protection
              </summary>
              <param name="location">City name (e.g., "Dallas", "London")</param>
+             <param name="cancellationToken">Cancellation token for the HTTP request.</param>
              <returns>Current weather data</returns>
              <remarks>
              **Pattern**: Basic async/await without protection
@@ -356,7 +357,7 @@
              **What this shows**: A naive async call that could hang indefinitely if the API is slow.
             
              **What can go wrong**: If the weather API takes 5 minutes to respond (or never responds),
-             this endpoint will wait forever, tying up server resources.
+             this endpoint has no explicit operation deadline beyond the HTTP client's configured timeout.
             
              **Compare with**: `/api/weather/with-timeout` to see the protected version.
             
@@ -600,11 +601,12 @@
             <param name="cache">Memory cache instance</param>
             <param name="httpClientFactory">HTTP client factory</param>
         </member>
-        <member name="M:AsyncSpark.Web.Controllers.OpenWeatherController.Index(System.String)">
+        <member name="M:AsyncSpark.Web.Controllers.OpenWeatherController.Index(System.String,System.Threading.CancellationToken)">
             <summary>
             Index action for weather display
             </summary>
             <param name="location">Location to get weather for</param>
+            <param name="cancellationToken">Cancellation token for the HTTP request.</param>
             <returns>View with weather data</returns>
         </member>
         <member name="T:AsyncSpark.Web.Controllers.PollyController">
@@ -1043,9 +1045,7 @@
             <param name="cancellationToken">Cancellation token.</param>
         </member>
         <member name="T:Program">
-            <summary>
-            Auto-generated public partial Program class for top-level statement apps.
-            </summary>
+            <summary>Application entry point exposed for host integration tests.</summary>
         </member>
         <member name="M:Microsoft.AspNetCore.OpenApi.Generated.DocumentationCommentIdHelper.CreateDocumentationId(System.Type)">
             <summary>

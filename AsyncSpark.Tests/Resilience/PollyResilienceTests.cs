@@ -173,11 +173,11 @@ public class PollyResilienceTests
         bool exceptionThrown = false;
         try
         {
-            await timeoutPolicy.ExecuteAsync(async () =>
+            await timeoutPolicy.ExecuteAsync(async ct =>
             {
-                await Task.Delay(500); // Slow operation
+                await Task.Delay(500, ct); // Cooperate with the timeout policy
                 return "Should not complete";
-            });
+            }, CancellationToken.None);
         }
         catch (TimeoutRejectedException)
         {

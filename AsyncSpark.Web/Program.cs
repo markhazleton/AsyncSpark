@@ -179,3 +179,6 @@ finally
 {
     logger.LogInformation("AsyncSpark.Web shut down complete");
 }
+
+/// <summary>Application entry point exposed for host integration tests.</summary>
+public partial class Program { }

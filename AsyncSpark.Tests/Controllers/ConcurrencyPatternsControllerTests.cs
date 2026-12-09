@@ -79,8 +79,8 @@ public class ConcurrencyPatternsControllerTests
         Assert.AreEqual(200, okResult.StatusCode);
 
         // Verify all operations completed
-        dynamic data = okResult.Value;
-        Assert.AreEqual(operationCount, (int)data.totalOperations);
+        var data = System.Text.Json.JsonSerializer.SerializeToElement(okResult.Value);
+        Assert.AreEqual(operationCount, data.GetProperty("totalOperations").GetInt32());
     }
 
     /// <summary>
@@ -106,9 +106,9 @@ public class ConcurrencyPatternsControllerTests
         Assert.IsNotNull(okResult);
         Assert.AreEqual(200, okResult.StatusCode);
 
-        dynamic data = okResult.Value;
-        Assert.AreEqual(operationCount, (int)data.totalOperations);
-        Assert.AreEqual(maxConcurrency, (int)data.maxConcurrency);
+        var data = System.Text.Json.JsonSerializer.SerializeToElement(okResult.Value);
+        Assert.AreEqual(operationCount, data.GetProperty("totalOperations").GetInt32());
+        Assert.AreEqual(maxConcurrency, data.GetProperty("maxConcurrency").GetInt32());
     }
 
     /// <summary>
@@ -169,14 +169,15 @@ public class ConcurrencyPatternsControllerTests
         Assert.IsNotNull(okResult);
         Assert.AreEqual(200, okResult.StatusCode);
 
-        dynamic data = okResult.Value;
-        Assert.IsNotNull(data.results.sequential);
-        Assert.IsNotNull(data.results.parallel);
-        Assert.IsNotNull(data.results.throttled);
+        var data = System.Text.Json.JsonSerializer.SerializeToElement(okResult.Value);
+        var results = data.GetProperty("results");
+        Assert.AreEqual(System.Text.Json.JsonValueKind.Object, results.GetProperty("sequential").ValueKind);
+        Assert.AreEqual(System.Text.Json.JsonValueKind.Object, results.GetProperty("parallel").ValueKind);
+        Assert.AreEqual(System.Text.Json.JsonValueKind.Object, results.GetProperty("throttled").ValueKind);
 
         // Sequential should be slowest
-        long seqMs = data.results.sequential.milliseconds;
-        long parMs = data.results.parallel.milliseconds;
+        long seqMs = results.GetProperty("sequential").GetProperty("milliseconds").GetInt64();
+        long parMs = results.GetProperty("parallel").GetProperty("milliseconds").GetInt64();
 
         Assert.IsTrue(parMs < seqMs,
             $"Parallel ({parMs}ms) should be faster than Sequential ({seqMs}ms)");
@@ -203,9 +204,9 @@ public class ConcurrencyPatternsControllerTests
         var okResult = result as OkObjectResult;
         Assert.IsNotNull(okResult);
 
-        dynamic data = okResult.Value;
-        long seqMs = data.results.sequential.milliseconds;
-        long parMs = data.results.parallel.milliseconds;
+        var results = System.Text.Json.JsonSerializer.SerializeToElement(okResult.Value).GetProperty("results");
+        long seqMs = results.GetProperty("sequential").GetProperty("milliseconds").GetInt64();
+        long parMs = results.GetProperty("parallel").GetProperty("milliseconds").GetInt64();
 
         // With 4 operations, parallel should be roughly 4x faster (with some overhead)
         double speedup = (double)seqMs / parMs;
