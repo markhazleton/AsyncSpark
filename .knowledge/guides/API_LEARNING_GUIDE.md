@@ -4,6 +4,8 @@ type: authoritative-reference
 title: AsyncSpark API Learning Guide
 source_of_truth:
   - AsyncSpark.Web/Controllers/Api
+  - AsyncSpark.Weather/Interfaces/IWeatherService.cs
+  - AsyncSpark.Weather/Services/OpenWeatherMapWeatherService.cs
   - AsyncSpark.Tests
 ---
 
@@ -21,7 +23,7 @@ The API endpoints are organized into **tags** in Scalar that represent progressi
 
 | Endpoint | What It Teaches | Try This |
 |----------|----------------|----------|
-| `GET /api/weather/slow` | Basic async WITHOUT timeout protection | Call it and see how it could hang |
+| `GET /api/weather/slow` | Basic async with request cancellation and no explicit operation deadline | Compare with the deadline endpoint |
 | `GET /api/weather/with-timeout` | Async WITH timeout and cancellation | Set `timeoutSeconds=2`, then cancel request |
 | `GET /api/weather/with-retry` | Polly retry policies with exponential backoff | Check `retryCount` in response |
 | `GET /api/weather/multiple` | `Task.WhenAll` for concurrent operations | Request 5+ cities, note speed |
@@ -31,6 +33,19 @@ The API endpoints are organized into **tags** in Scalar that represent progressi
 - Wire cancellation tokens through the call chain
 - Use `Task.WhenAll` for parallel independent operations
 - Polly retries handle transient failures automatically
+
+Weather requests use HTTPS, with the city and API key encoded as separate query values.
+`IWeatherService` accepts an optional `CancellationToken` for current conditions and forecasts.
+Callers pass the HTTP request token or a linked deadline token through the adapter into
+`IHttpRequestResultService`. The adapter propagates cancellation even if the request library
+returns an error result after cancellation.
+
+The timeout endpoint requires positive `timeoutSeconds` and returns 408 when its deadline expires,
+or 499 when the caller cancels. Retry and multiple-city endpoints also distinguish caller
+cancellation (499) from their operation deadline (408); retry delays observe the linked token.
+The retry endpoint retries thrown non-cancellation exceptions, while provider failure results
+are returned as 400. The slow endpoint has no explicit operation deadline, and still observes
+request cancellation and the underlying HTTP client's timeout.
 
 ---
 

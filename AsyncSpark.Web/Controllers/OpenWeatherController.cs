@@ -70,8 +70,9 @@ public class OpenWeatherController(ILogger<OpenWeatherController> logger, IWeath
     /// Index action for weather display
     /// </summary>
     /// <param name="location">Location to get weather for</param>
+    /// <param name="cancellationToken">Cancellation token for the HTTP request.</param>
     /// <returns>View with weather data</returns>
-    public async Task<IActionResult> Index(string? location = null)
+    public async Task<IActionResult> Index(string? location = null, CancellationToken cancellationToken = default)
     {
         var myList = GetCurrentWeatherList();
         string theLocation = VerifyLocation(location);
@@ -82,7 +83,7 @@ public class OpenWeatherController(ILogger<OpenWeatherController> logger, IWeath
         }
         else
         {
-            CurrentWeather conditions = await weatherService.GetCurrentWeatherAsync(theLocation);
+            CurrentWeather conditions = await weatherService.GetCurrentWeatherAsync(theLocation, cancellationToken);
             if (!conditions.Success)
             {
                 conditions.ErrorMessage = $"{conditions.ErrorMessage} received for location:{theLocation}";

@@ -36,6 +36,7 @@ public class WeatherPatternsController : ControllerBase
     /// Basic async weather call - NO timeout protection
     /// </summary>
     /// <param name="location">City name (e.g., "Dallas", "London")</param>
+    /// <param name="cancellationToken">Cancellation token for the HTTP request.</param>
     /// <returns>Current weather data</returns>
     /// <remarks>
     /// **Pattern**: Basic async/await without protection
@@ -43,7 +44,7 @@ public class WeatherPatternsController : ControllerBase
     /// **What this shows**: A naive async call that could hang indefinitely if the API is slow.
     ///
     /// **What can go wrong**: If the weather API takes 5 minutes to respond (or never responds),
-    /// this endpoint will wait forever, tying up server resources.
+    /// this endpoint has no explicit operation deadline beyond the HTTP client's configured timeout.
     ///
     /// **Compare with**: `/api/weather/with-timeout` to see the protected version.
     ///
@@ -52,13 +53,14 @@ public class WeatherPatternsController : ControllerBase
     [HttpGet("slow")]
     [ProducesResponseType(typeof(CurrentWeather), 200)]
     [ProducesResponseType(400)]
-    public async Task<IActionResult> GetWeatherSlow([FromQuery] string location = "Dallas")
+    [ProducesResponseType(499)]
+    public async Task<IActionResult> GetWeatherSlow([FromQuery] string location = "Dallas", CancellationToken cancellationToken = default)
     {
         try
         {
             _logger.LogInformation("GetWeatherSlow called for {Location} - NO timeout protection", location);
 
-            var weather = await _weatherService.GetCurrentWeatherAsync(location);
+            var weather = await _weatherService.GetCurrentWeatherAsync(location, cancellationToken);
 
             if (!weather.Success)
             {
@@ -66,6 +68,10 @@ public class WeatherPatternsController : ControllerBase
             }
 
             return Ok(weather);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return StatusCode(499, new { error = "Request cancelled by client", location });
         }
         catch (Exception ex)
         {
@@ -107,6 +113,9 @@ public class WeatherPatternsController : ControllerBase
         [FromQuery] int timeoutSeconds = 5,
         CancellationToken cancellationToken = default)
     {
+        if (timeoutSeconds <= 0)
+            return BadRequest(new { error = "Timeout must be positive", location });
+
         using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(timeoutSeconds));
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
 
@@ -116,7 +125,7 @@ public class WeatherPatternsController : ControllerBase
                 "GetWeatherWithTimeout called for {Location} with {TimeoutSeconds}s timeout",
                 location, timeoutSeconds);
 
-            var weather = await _weatherService.GetCurrentWeatherAsync(location);
+            var weather = await _weatherService.GetCurrentWeatherAsync(location, linkedCts.Token);
 
             // Check for cancellation after the call
             linkedCts.Token.ThrowIfCancellationRequested();
@@ -128,7 +137,7 @@ public class WeatherPatternsController : ControllerBase
 
             return Ok(weather);
         }
-        catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested)
+        catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
             _logger.LogWarning("Timeout occurred for {Location} after {TimeoutSeconds}s", location, timeoutSeconds);
             return StatusCode(408, new
@@ -177,11 +186,15 @@ public class WeatherPatternsController : ControllerBase
     [ProducesResponseType(typeof(object), 200)]
     [ProducesResponseType(400)]
     [ProducesResponseType(408)]
+    [ProducesResponseType(499)]
     public async Task<IActionResult> GetWeatherWithRetry(
         [FromQuery] string location = "Dallas",
         [FromQuery] int maxRetries = 3,
         CancellationToken cancellationToken = default)
     {
+        if (maxRetries < 0)
+            return BadRequest(new { error = "Retry count cannot be negative", location });
+
         var random = new Random();
         int retryCount = 0;
 
@@ -204,11 +217,11 @@ public class WeatherPatternsController : ControllerBase
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, cts.Token);
 
-            var weather = await retryPolicy.ExecuteAsync(async () =>
+            var weather = await retryPolicy.ExecuteAsync(async token =>
             {
-                linkedCts.Token.ThrowIfCancellationRequested();
-                return await _weatherService.GetCurrentWeatherAsync(location);
-            });
+                token.ThrowIfCancellationRequested();
+                return await _weatherService.GetCurrentWeatherAsync(location, token);
+            }, linkedCts.Token);
 
             if (!weather.Success)
             {
@@ -235,7 +248,7 @@ public class WeatherPatternsController : ControllerBase
         catch (OperationCanceledException)
         {
             _logger.LogWarning("Request cancelled for {Location} after {RetryCount} retries", location, retryCount);
-            return StatusCode(408, new
+            return StatusCode(cancellationToken.IsCancellationRequested ? 499 : 408, new
             {
                 error = "Request cancelled or timed out",
                 location,
@@ -281,6 +294,7 @@ public class WeatherPatternsController : ControllerBase
     /// </remarks>
     [HttpGet("multiple")]
     [ProducesResponseType(typeof(object), 200)]
+    [ProducesResponseType(499)]
     [ProducesResponseType(400)]
     public async Task<IActionResult> GetMultipleCitiesWeather(
         [FromQuery] string locations = "Dallas,London,Tokyo",
@@ -309,7 +323,7 @@ public class WeatherPatternsController : ControllerBase
             var weatherTasks = cities.Select(async city =>
             {
                 linkedCts.Token.ThrowIfCancellationRequested();
-                var weather = await _weatherService.GetCurrentWeatherAsync(city);
+                var weather = await _weatherService.GetCurrentWeatherAsync(city, linkedCts.Token);
                 return new { city, weather, success = weather.Success };
             }).ToList();
 
@@ -344,7 +358,7 @@ public class WeatherPatternsController : ControllerBase
         {
             stopwatch.Stop();
             _logger.LogWarning("Multiple cities request cancelled after {ElapsedMs}ms", stopwatch.ElapsedMilliseconds);
-            return StatusCode(408, new
+            return StatusCode(cancellationToken.IsCancellationRequested ? 499 : 408, new
             {
                 error = "Request cancelled or timed out",
                 elapsedMilliseconds = stopwatch.ElapsedMilliseconds

@@ -7,35 +7,42 @@ namespace AsyncSpark.Weather.Services;
 /// </summary>
 public class OpenWeatherMapWeatherService : IWeatherService
 {
-    private const string BaseUrl = "http://api.openweathermap.org";
+    private const string BaseUrl = "https://api.openweathermap.org";
     private readonly string _apiKey;
     private readonly IHttpRequestResultService _requestService;
     private readonly ILogger<OpenWeatherMapWeatherService> _logger;
 
+    /// <summary>Creates the weather provider adapter.</summary>
+    /// <param name="apiKey">Provider API key.</param>
+    /// <param name="requestService">HTTP request, cache, and resilience service.</param>
+    /// <param name="logger">Structured diagnostic logger.</param>
     public OpenWeatherMapWeatherService(
         string apiKey,
         IHttpRequestResultService requestService,
         ILogger<OpenWeatherMapWeatherService> logger)
     {
-        _apiKey = apiKey;
-        _requestService = requestService;
-        _logger = logger;
+        _apiKey = apiKey ?? throw new ArgumentNullException(nameof(apiKey));
+        _requestService = requestService ?? throw new ArgumentNullException(nameof(requestService));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
-    public async Task<CurrentWeather> GetCurrentWeatherAsync(string location)
+    /// <inheritdoc />
+    public async Task<CurrentWeather> GetCurrentWeatherAsync(string location, CancellationToken cancellationToken = default)
     {
-        var url = $"{BaseUrl}/data/2.5/weather?q={location}&units=imperial&appid={_apiKey}";
+        cancellationToken.ThrowIfCancellationRequested();
+        var url = $"{BaseUrl}/data/2.5/weather?q={Uri.EscapeDataString(location)}&units=imperial&appid={Uri.EscapeDataString(_apiKey)}";
         var request = new HttpRequestResult<CurrentConditionsResponse>(1, url)
         {
             CacheDurationMinutes = 90
         };
 
-        var result = await _requestService.HttpSendRequestResultAsync(request).ConfigureAwait(false);
+        var result = await _requestService.HttpSendRequestResultAsync(request, ct: cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (!result.IsSuccessStatusCode || result.ResponseResults == null)
         {
             var errorMsg = result.ErrorList.Count > 0
-                ? string.Join("; ", result.ErrorList)
+                ? RedactApiKey(string.Join("; ", result.ErrorList))
                 : $"HTTP {result.StatusCode}";
             _logger.LogError("Failed to get weather for {Location}: {Error}", location, errorMsg);
             return new CurrentWeather
@@ -52,20 +59,23 @@ public class OpenWeatherMapWeatherService : IWeatherService
         return MapCurrentConditionsResponse(result.ResponseResults);
     }
 
-    public async Task<LocationForecast> GetForecastAsync(string location)
+    /// <inheritdoc />
+    public async Task<LocationForecast> GetForecastAsync(string location, CancellationToken cancellationToken = default)
     {
-        var url = $"{BaseUrl}/data/2.5/forecast?q={location}&units=imperial&appid={_apiKey}";
+        cancellationToken.ThrowIfCancellationRequested();
+        var url = $"{BaseUrl}/data/2.5/forecast?q={Uri.EscapeDataString(location)}&units=imperial&appid={Uri.EscapeDataString(_apiKey)}";
         var request = new HttpRequestResult<ForecastResponse>(1, url)
         {
             CacheDurationMinutes = 30
         };
 
-        var result = await _requestService.HttpSendRequestResultAsync(request).ConfigureAwait(false);
+        var result = await _requestService.HttpSendRequestResultAsync(request, ct: cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (!result.IsSuccessStatusCode || result.ResponseResults == null)
         {
             var errorMsg = result.ErrorList.Count > 0
-                ? string.Join("; ", result.ErrorList)
+                ? RedactApiKey(string.Join("; ", result.ErrorList))
                 : $"HTTP {result.StatusCode}";
             _logger.LogError("Failed to get forecast for {Location}: {Error}", location, errorMsg);
             return new LocationForecast
@@ -81,6 +91,11 @@ public class OpenWeatherMapWeatherService : IWeatherService
 
         return MapForecastResponse(result.ResponseResults);
     }
+
+    private string RedactApiKey(string message) => string.IsNullOrEmpty(_apiKey)
+        ? message
+        : message.Replace(Uri.EscapeDataString(_apiKey), "[redacted]", StringComparison.Ordinal)
+                 .Replace(_apiKey, "[redacted]", StringComparison.Ordinal);
 
     private static CurrentWeather MapCurrentConditionsResponse(CurrentConditionsResponse apiResponse)
     {
