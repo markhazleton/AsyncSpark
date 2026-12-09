@@ -9,9 +9,19 @@ namespace AsyncSpark.Services;
 /// Supporting Blog: https://johnthiriet.com/configure-await/
 /// https://docs.microsoft.com/en-us/shows/three-essential-tips-for-async/
 /// </summary>
-public class AsyncMockService
+public class AsyncMockService : IAsyncMockService
 {
+    private readonly TimeProvider _timeProvider;
 
+    /// <summary>Creates a simulation using the system clock.</summary>
+    public AsyncMockService() : this(TimeProvider.System) { }
+
+    /// <summary>Creates a simulation with an injectable clock for controlled demonstrations.</summary>
+    /// <param name="timeProvider">Clock used by simulated work delays.</param>
+    public AsyncMockService(TimeProvider timeProvider)
+    {
+        _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
+    }
     public static async Task ExampleMethodAsync(CancellationToken ct)
     {
         while (true)
@@ -27,32 +37,17 @@ public class AsyncMockService
     /// <returns>The value computed.</returns>
     /// <param name="loop">Number of iterations to do.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public static Task<decimal> LongRunningCancellableOperation(int loop, CancellationToken cancellationToken)
+    public static async Task<decimal> LongRunningCancellableOperation(int loop, CancellationToken cancellationToken)
     {
-        Task<decimal>? task = null;
-        // Start a task a return it
-        task = Task.Run(() =>
+        cancellationToken.ThrowIfCancellationRequested();
+        decimal result = 0;
+        for (int i = 0; i < loop; i++)
         {
-            decimal result = 0;
-            // Loop for a defined number of iterations
-            for (int i = 0; i < loop; i++)
-            {
-                // Check if a cancellation is requested, if yes,
-                // throw a TaskCanceledException.
-                if (cancellationToken.IsCancellationRequested)
-                    throw new TaskCanceledException(task);
-
-
-                cancellationToken.ThrowIfCancellationRequested();
-
-
-                // Do something that takes times.
-                Thread.Sleep(i);
-                result += i;
-            }
-            return result;
-        });
-        return task;
+            await Task.Delay(i, cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            result += i;
+        }
+        return result;
     }
 
     /// <summary>
@@ -62,50 +57,25 @@ public class AsyncMockService
     /// <param name="loop">Number of iterations to do.</param>
     public Task<decimal> LongRunningOperation(int loop)
     {
-        // Start a task a return it
-        return Task.Run(() =>
-        {
-            decimal result = 0;
-
-            // Loop for a defined number of iterations
-            for (int i = 0; i < loop; i++)
-            {
-                // Do something that takes a long time (i.e. sleep) 
-                Thread.Sleep(10);
-                result += i;
-            }
-            return result;
-        });
+        // This contrast deliberately ignores request cancellation, while still using asynchronous I/O-style waits.
+        return RunIterationsAsync(loop, CancellationToken.None);
     }
-    public async Task<decimal> LongRunningOperationWithCancellationTokenAsync(int loop,
-                                                                              CancellationToken cancellationToken)
+
+    /// <inheritdoc />
+    public Task<decimal> LongRunningOperationWithCancellationTokenAsync(int loop, CancellationToken cancellationToken)
+        => RunIterationsAsync(loop, cancellationToken);
+
+    private async Task<decimal> RunIterationsAsync(int loop, CancellationToken cancellationToken)
     {
-        // We create a TaskCompletionSource of decimal
-        var taskCompletionSource = new TaskCompletionSource<decimal>();
-
-        // Registering a lambda into the cancellationToken
-        cancellationToken.Register(() =>
+        cancellationToken.ThrowIfCancellationRequested();
+        decimal result = 0;
+        for (int i = 0; i < loop; i++)
         {
-            // We received a cancellation message, cancel the TaskCompletionSource.Task
-            taskCompletionSource.TrySetCanceled();
-        });
-
-        var task = LongRunningOperation(loop);
-
-        // Wait for the first task to finish among the two
-        var completedTask = await Task.WhenAny(task, taskCompletionSource.Task).ConfigureAwait(false);
-
-        // If the completed task is our long running operation we set its result.
-        if (completedTask == task)
-        {
-            // Extract the result, the task is finished and the await will return immediately
-            var result = await task.ConfigureAwait(false);
-
-            // Set the taskCompletionSource result
-            taskCompletionSource.TrySetResult(result);
+            await Task.Delay(TimeSpan.FromMilliseconds(10), _timeProvider, cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            result += i;
         }
-        // Return the result of the TaskCompletionSource.Task
-        return await taskCompletionSource.Task.ConfigureAwait(false);
+        return result;
     }
     public static async Task LongRunningTask(
         string name,

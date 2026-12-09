@@ -28,13 +28,21 @@ public class HttpGetCallServiceTelemetry : IHttpGetCallService
         {
             response = await _service.GetAsync<T>(statusCall, ct).ConfigureAwait(false);
         }
+        catch (OperationCanceledException)
+        {
+            _logger.LogInformation("HTTP GET operation cancelled after {ElapsedMilliseconds}ms", sw.ElapsedMilliseconds);
+            throw;
+        }
         catch (Exception ex)
         {
             _logger.LogCritical("Telemetry:GetAsync:Exception: {ErrorMessage}", ex.Message);
         }
-        sw.Stop();
-        response.ElapsedMilliseconds = sw.ElapsedMilliseconds;
-        response.CompletionDate = DateTime.Now;
+        finally
+        {
+            sw.Stop();
+            response.ElapsedMilliseconds = sw.ElapsedMilliseconds;
+            response.CompletionDate = DateTime.Now;
+        }
         return response;
     }
 }

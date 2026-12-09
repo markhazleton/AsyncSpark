@@ -64,6 +64,16 @@ Learn how to properly implement and handle cancellation in async operations.
 - Accept `CancellationToken` parameters (ASP.NET auto-wires from HTTP)
 - Use `CreateLinkedTokenSource()` to combine cancellation sources
 - Distinguish timeout (408) from user cancellation (499)
+
+The reusable mock service uses asynchronous, cancellable delays with an injectable clock.
+Cancelling its token stops the current delay and prevents another iteration. The explicitly
+non-cancellable example still ignores the request token, while its waits remain asynchronous.
+Cleanup responses are constructed after cleanup completes, so their metadata reports the actual outcome.
+
+The GET service and its telemetry decorator propagate cancellation, including during response-body
+reads, and dispose the response before returning. The remote simulation links request cancellation
+with its operation deadline: deadline expiry returns 408; caller cancellation takes precedence and
+uses the existing 499 demonstration convention. A disconnected client may no longer receive that response.
 - Always cleanup resources in `finally` blocks
 
 ---
@@ -84,6 +94,13 @@ Understand the performance implications of sequential vs parallel execution.
 - Parallel: `Task.WhenAll` = operations run concurrently
 - Throttled: `SemaphoreSlim` = controlled concurrency for resource limits
 - Choose based on: Are operations independent? Are there resource limits?
+
+The `/BulkCalls` demo passes request cancellation and its two-second batch deadline through
+semaphore admission, HTTP calls, and response-body reads. It awaits all started calls before
+disposing the semaphore and cancellation sources. An interrupted batch renders an empty results
+view with a clear message: 408 for the deadline, or 499 for caller cancellation (which takes
+precedence). Completed partial results are withheld, and cancellation never redirects to start
+another batch. A disconnected client may not receive the response.
 
 ---
 

@@ -9,16 +9,27 @@ namespace AsyncSpark.Web.Controllers.Api;
 public class CancellationPatternsController : ControllerBase
 {
     private readonly ILogger<CancellationPatternsController> _logger;
-    private readonly AsyncMockService _mockService;
+    private readonly IAsyncMockService _mockService;
+    private readonly TimeProvider _timeProvider;
 
     /// <summary>
     /// Initializes a new instance of the CancellationPatternsController
     /// </summary>
     /// <param name="logger">Logger for diagnostic output</param>
     public CancellationPatternsController(ILogger<CancellationPatternsController> logger)
+        : this(logger, new AsyncMockService(), TimeProvider.System) { }
+
+    /// <summary>Creates the cancellation demonstrations with injectable work and time.</summary>
+    /// <param name="logger">Structured diagnostic logger.</param>
+    /// <param name="mockService">Cancellable simulation service.</param>
+    /// <param name="timeProvider">Clock used for operation deadlines.</param>
+    [Microsoft.Extensions.DependencyInjection.ActivatorUtilitiesConstructor]
+    public CancellationPatternsController(ILogger<CancellationPatternsController> logger,
+        IAsyncMockService mockService, TimeProvider timeProvider)
     {
-        _logger = logger;
-        _mockService = new AsyncMockService();
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _mockService = mockService ?? throw new ArgumentNullException(nameof(mockService));
+        _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
     }
 
     /// <summary>
@@ -96,7 +107,7 @@ public class CancellationPatternsController : ControllerBase
     /// 2. Cancel the request quickly
     /// 3. Check logs - operation stops immediately!
     ///
-    /// **Real-world impact**: Proper cancellation can reduce server load by 30%+ in user-facing APIs.
+    /// **Real-world impact**: Cancelling unnecessary work releases its resources; measure the effect for your workload.
     /// </remarks>
     [HttpGet("with-token")]
     [ProducesResponseType(typeof(object), 200)]
@@ -179,7 +190,7 @@ public class CancellationPatternsController : ControllerBase
         [FromQuery] int timeoutSeconds = 5,
         CancellationToken cancellationToken = default)
     {
-        using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(timeoutSeconds));
+        using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(timeoutSeconds), _timeProvider);
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
 
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
@@ -204,7 +215,7 @@ public class CancellationPatternsController : ControllerBase
                 message = "Completed within timeout"
             });
         }
-        catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested)
+        catch (OperationCanceledException) when (timeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
         {
             stopwatch.Stop();
             _logger.LogWarning(
@@ -279,55 +290,52 @@ public class CancellationPatternsController : ControllerBase
 
         _logger.LogInformation("Starting WithCleanup with {Iterations} iterations", iterations);
 
+        decimal result = 0;
+        var cancelled = false;
+        Exception? failure = null;
         try
         {
-            var result = await _mockService.LongRunningOperationWithCancellationTokenAsync(
-                iterations,
-                cancellationToken);
-
-            stopwatch.Stop();
-
-            return Ok(new
-            {
-                result,
-                iterations,
-                elapsedMilliseconds = stopwatch.ElapsedMilliseconds,
-                cleanupExecuted,
-                cleanupMessage = cleanupExecuted ? cleanupMessage : "Cleanup in finally block"
-            });
+            result = await _mockService.LongRunningOperationWithCancellationTokenAsync(iterations, cancellationToken);
         }
         catch (OperationCanceledException)
         {
+            cancelled = true;
+            _logger.LogInformation("WithCleanup cancelled after {ElapsedMs}ms", stopwatch.ElapsedMilliseconds);
+        }
+        catch (Exception ex)
+        {
+            failure = ex;
+            _logger.LogError(ex, "Error in WithCleanup");
+        }
+        finally
+        {
             stopwatch.Stop();
-            _logger.LogWarning("WithCleanup cancelled after {ElapsedMs}ms", stopwatch.ElapsedMilliseconds);
+            cleanupExecuted = true;
+            cleanupMessage = $"Cleanup executed at {stopwatch.ElapsedMilliseconds}ms";
+            _logger.LogInformation("Cleanup executed for WithCleanup after {ElapsedMs}ms", stopwatch.ElapsedMilliseconds);
+        }
 
+        // Construct the response only after the finally block has completed.
+        if (failure is not null)
+            return StatusCode(500, new { error = failure.Message });
+
+        if (cancelled)
             return StatusCode(499, new
             {
                 message = "Operation cancelled",
                 iterations,
                 elapsedMilliseconds = stopwatch.ElapsedMilliseconds,
                 cleanupExecuted,
-                cleanupMessage = "Cleanup executed despite cancellation"
+                cleanupMessage
             });
-        }
-        catch (Exception ex)
-        {
-            stopwatch.Stop();
-            _logger.LogError(ex, "Error in WithCleanup");
-            return StatusCode(500, new { error = ex.Message });
-        }
-        finally
-        {
-            // This ALWAYS runs - whether we complete, fail, or cancel
-            cleanupExecuted = true;
-            cleanupMessage = $"Cleanup executed at {stopwatch.ElapsedMilliseconds}ms";
-            _logger.LogInformation("Cleanup executed for WithCleanup after {ElapsedMs}ms", stopwatch.ElapsedMilliseconds);
 
-            // In real code, you would:
-            // - Dispose resources
-            // - Close connections
-            // - Release locks/semaphores
-            // - Log cleanup completion
-        }
+        return Ok(new
+        {
+            result,
+            iterations,
+            elapsedMilliseconds = stopwatch.ElapsedMilliseconds,
+            cleanupExecuted,
+            cleanupMessage
+        });
     }
 }

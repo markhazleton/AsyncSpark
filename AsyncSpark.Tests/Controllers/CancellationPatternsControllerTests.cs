@@ -156,6 +156,8 @@ public class CancellationPatternsControllerTests
         Assert.AreEqual(499, statusCodeResult.StatusCode);
 
         // Verify cleanup was logged
+        var payload = System.Text.Json.JsonSerializer.SerializeToElement(statusCodeResult.Value);
+        Assert.IsTrue(payload.GetProperty("cleanupExecuted").GetBoolean(), "The response must describe completed cleanup.");
         logger.Verify(
             x => x.Log(
                 LogLevel.Information,
@@ -185,6 +187,8 @@ public class CancellationPatternsControllerTests
         Assert.AreEqual(200, okResult.StatusCode);
 
         // Verify cleanup was logged
+        var payload = System.Text.Json.JsonSerializer.SerializeToElement(okResult.Value);
+        Assert.IsTrue(payload.GetProperty("cleanupExecuted").GetBoolean(), "The response must describe completed cleanup.");
         logger.Verify(
             x => x.Log(
                 LogLevel.Information,
