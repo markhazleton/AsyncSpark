@@ -2,7 +2,7 @@
 
 Production-ready reference implementation for async/await patterns in .NET 10 with constitution-driven development practices.
 
-[![Build and deploy ASP.Net Core app to Azure Web App - AsyncSpark](https://github.com/markhazleton/AsyncSpark/actions/workflows/main_AsyncSpark.yml/badge.svg)](https://github.com/markhazleton/AsyncSpark/actions/workflows/main_AsyncSpark.yml)
+[![Build, test, and package AsyncSpark](https://github.com/markhazleton/AsyncSpark/actions/workflows/main_asyncspark.yml/badge.svg)](https://github.com/markhazleton/AsyncSpark/actions/workflows/main_asyncspark.yml)
 
 ## Overview
 
@@ -247,15 +247,25 @@ Generates comprehensive audit report in `.devspark.work/audit/` validating:
 
 1. Checkout code
 2. Setup .NET 10
-3. Setup Node.js 20
+3. Setup Node.js 24
 4. Install npm dependencies (`npm ci`)
 5. Build solution (`dotnet build`)
 6. **Run tests with coverage collection**
 7. **Validate 80% coverage threshold** (build fails if < 80%)
-8. Publish artifacts
-9. Deploy to Azure App Service
+8. Create `artifacts/AsyncSpark.Web.zip` and its SHA-256 checksum
+9. Upload the `AsyncSpark.Web-publish` artifact for manual deployment to an Azure VM
 
-**Enforcement**: Pull requests cannot merge without passing coverage threshold.
+PRs run verification; successful non-PR runs also create the publish ZIP. No Azure login or automatic
+deployment runs in GitHub Actions. To generate the ZIP locally:
+
+```powershell
+pwsh -NoProfile -File .github/scripts/publish-zip.ps1
+```
+
+See the [publish and manual VM deployment guide](.knowledge/guides/VERIFICATION_GUIDE.md#publish-zip-and-manual-azure-vm-deployment)
+for runtime requirements, artifact download, deployment, and rollback.
+
+**Enforcement**: The build fails below 80% coverage. Branch protection must require the build check before merging.
 
 ## DevSpark Development Workflow
 

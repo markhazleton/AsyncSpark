@@ -11,7 +11,7 @@ title: AsyncSpark Constitution
 - MSTest, Moq, and Coverlet for testing and coverage.
 - Polly and WebSpark.HttpClientUtility for HTTP resilience.
 - Scalar/OpenAPI and OpenTelemetry for API documentation and observability.
-- npm and Webpack for frontend assets; GitHub Actions and Azure Web Apps for delivery.
+- npm and Webpack for frontend assets; GitHub Actions for verification and publish ZIPs, with manual deployment to an Azure VM.
 - DevSpark helper tooling uses Python 3.11+ with PyYAML, PowerShell 7+, and Bash.
 
 This constitution defines repository-wide development requirements for AsyncSpark.
@@ -124,11 +124,11 @@ All external calls MUST use Polly resilience policies. All public APIs MUST have
 ## Development Workflow & CI/CD
 
 **GitHub Actions CI/CD (MANDATORY):**
-- GitHub Actions MUST be used for continuous integration and deployment
+- GitHub Actions MUST be used for continuous integration and publish artifact generation
 - All PRs MUST pass build and test validation before merge approval
 - Code coverage MUST be measured and 80% threshold enforced before deployment
-- Automated deployment MUST occur on merge to main branch
-- Azure Web Apps MUST be used for production hosting
+- Successful merges to main MUST produce a downloadable publish ZIP for manual deployment
+- Production hosting MUST use an Azure VM; deployment and rollback are performed manually by the operator
 - Build process MUST include npm dependencies for AsyncSpark.Web frontend assets
 
 **Code Review Requirements (MANDATORY):**
@@ -145,7 +145,7 @@ All external calls MUST use Polly resilience policies. All public APIs MUST have
 - Breaking changes MUST include migration guide and version bump justification
 - Regressions MUST include tests that would have caught the bug
 
-**Rationale**: Automated CI/CD prevents broken code from reaching production and enables rapid, confident deployments. Code review catches issues early and spreads knowledge across team. Testing gates ensure quality remains high as codebase grows. Azure provides reliable, scalable hosting with integrated deployment tooling.
+**Rationale**: Automated verification and artifact generation provide a tested publish ZIP. The operator controls deployment and rollback on the Azure VM. Code review and unchanged testing gates protect quality before the package is offered for deployment.
 
 ## Governance
 
@@ -183,4 +183,4 @@ This constitution supersedes all other development practices and guidelines. Cha
 - Use DevSpark templates under .devspark/templates/ (spec, plan, tasks) for feature development workflows
 - Run `/devspark-site-audit` periodically to validate codebase compliance with principles
 
-**Version**: 1.0.1 | **Ratified**: 2026-02-09 | **Last Amended**: 2026-12-09
+**Version**: 2.0.0 | **Ratified**: 2026-02-09 | **Last Amended**: 2026-12-09

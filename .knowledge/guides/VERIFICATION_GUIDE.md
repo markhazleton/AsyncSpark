@@ -5,6 +5,7 @@ title: Build, security, and verification
 source_of_truth:
   - .github/workflows/main_asyncspark.yml
   - .github/scripts/check-coverage.ps1
+  - .github/scripts/publish-zip.ps1
   - Directory.Build.props
   - NuGet.Config
   - AsyncSpark.Tests
@@ -42,6 +43,62 @@ and the coverage gate. Host integration tests replace outbound HTTP handlers and
 provider with offline fixtures, so real provider credentials or network calls are unnecessary.
 
 Pull requests into main run the build, tests, security audits, and coverage gate. Test and
-coverage evidence is uploaded even when verification fails. Deployment is restricted to
-successful non-PR runs on main. Repository branch protection must require the build check
-to enforce this before merging; workflow configuration alone does not configure that setting.
+coverage evidence is uploaded even when verification fails. Successful non-PR runs also create
+a publish ZIP. Repository branch protection must require the build check to enforce verification
+before merging; workflow configuration alone does not configure that setting.
+
+## Publish ZIP and manual Azure VM deployment
+
+Create the package locally from the repository root using PowerShell 7, the .NET 10 SDK, and
+Node.js 24:
+
+```powershell
+pwsh -NoProfile -File .github/scripts/publish-zip.ps1
+```
+
+The helper installs/audits the locked npm dependencies and publishes the Release web application
+to a fresh temporary directory before creating `artifacts/AsyncSpark.Web.zip` and
+`artifacts/AsyncSpark.Web.zip.sha256`. It fails if publish or required-output validation fails.
+The output directory is git-ignored. `-OutputDirectory <path>` selects another output location.
+`-NoBuild` reuses an existing Release build and frontend assets, skipping restore/build/npm;
+use it only after the verification commands above, as CI does.
+
+The ZIP contains the publish files at its root: application DLL, dependency/runtime manifests,
+dependency assemblies, configuration defaults, and `wwwroot` assets. It is framework-dependent
+with no platform-specific apphost, following [.NET's portable DLL publishing model](https://learn.microsoft.com/en-us/dotnet/core/deploying/).
+The VM needs the ASP.NET Core 10 runtime for its operating system and architecture. An SDK or
+Node.js installation is not needed on the VM. Windows IIS hosting additionally needs the matching
+ASP.NET Core Hosting Bundle.
+
+For CI output, download `AsyncSpark.Web-publish` from the successful Actions run. It is retained
+for seven days. GitHub's download wraps the ZIP/checksum in an artifact archive: extract that
+download first, then deploy the contained `AsyncSpark.Web.zip`. Alternatively:
+
+```powershell
+gh run download <run-id> --repo markhazleton/AsyncSpark --name AsyncSpark.Web-publish --dir artifacts
+Get-FileHash artifacts/AsyncSpark.Web.zip -Algorithm SHA256
+```
+
+Compare the hash with `AsyncSpark.Web.zip.sha256` after transfer. On Linux, use
+`sha256sum -c AsyncSpark.Web.zip.sha256` from the directory containing both files.
+
+Manual deployment and rollback are operator actions:
+
+1. Retain the previous working release and the VM's external configuration. Stop the app's
+   existing IIS site/application pool or service before switching releases.
+2. Extract the publish ZIP into a new versioned release directory. Configure the service's
+   working directory to that folder; do not copy repository source or build output instead.
+3. Set `ASPNETCORE_ENVIRONMENT=Production` and supply production settings/secrets through the
+   VM's protected configuration or secret provider. Set `CsvOutputFolder` to a writable location
+   on that VM and provide `OpenWeatherMapApiKey` if enabling weather calls. Keep machine-specific
+   secrets outside the ZIP.
+4. Start the application using the existing IIS or service configuration. For a direct loopback
+   smoke check from the extracted directory, run `dotnet AsyncSpark.Web.dll --urls http://127.0.0.1:5000`.
+   Keep public HTTPS and reverse-proxy/process supervision in the VM's hosting configuration.
+5. Verify `/health`, `/Home/Index`, and `/scalar/v1` through the intended public HTTPS endpoint.
+   Record the deployed commit/artifact checksum and observed results. If checks fail, stop the
+   service, switch back to the retained release/configuration, restart, and recheck health.
+
+GitHub Actions has no Azure login, OIDC permission, App Service upload, VM connection, or
+production deployment step. Package verification proves the artifact can run; it does not claim
+that a VM deployment or production health check has occurred.
