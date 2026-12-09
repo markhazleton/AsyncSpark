@@ -158,9 +158,84 @@ public class ApplicationTests
         Assert.AreEqual(HttpStatusCode.OK, success.StatusCode);
         var result = await success.Content.ReadFromJsonAsync<JsonElement>();
         Assert.AreEqual("Task Complete", result.GetProperty("message").GetString());
-        using var timeout = await _client.PostAsJsonAsync("/api/remote/Results", new { LoopCount = 50, MaxTimeMS = 1 });
+        var clock = new Support.ManualTimeProvider();
+        using var timedFactory = _factory.WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(clock)));
+        using var client = timedFactory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        var pending = client.PostAsJsonAsync("/api/remote/Results", new { LoopCount = 50, MaxTimeMS = 1000 });
+        await clock.WaitForDelayAsync(TimeSpan.FromMilliseconds(10));
+        clock.Advance(TimeSpan.FromSeconds(1));
+        using var timeout = await pending.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.AreEqual(HttpStatusCode.RequestTimeout, timeout.StatusCode);
         Assert.IsTrue((await timeout.Content.ReadAsStringAsync()).Contains("Time Out Occurred"));
+        Assert.AreEqual(0, clock.ActiveTimers, "The host must finish cancelling worker/deadline timers before responding.");
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task BulkInterruption_StopsRealTransportAndDoesNotStartAnotherBatch(bool callerCancelled)
+    {
+        var clock = new Support.ManualTimeProvider();
+        using var handler = new InterruptibleBulkHandler();
+        using var bulkFactory = _factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            services.AddSingleton<TimeProvider>(clock);
+            services.ConfigureAll<HttpClientFactoryOptions>(options =>
+                options.HttpMessageHandlerBuilderActions.Add(b => b.PrimaryHandler = handler));
+        }));
+        using var client = bulkFactory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false
+        });
+        using var cts = new CancellationTokenSource();
+        var operation = client.GetAsync("/BulkCalls", cts.Token);
+        await handler.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        if (callerCancelled)
+        {
+            cts.Cancel();
+            await Assert.ThrowsAsync<OperationCanceledException>(async () => await operation);
+            await handler.Stopped.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        else
+        {
+            clock.Advance(TimeSpan.FromSeconds(2));
+            using var response = await operation.WaitAsync(TimeSpan.FromSeconds(5));
+            var body = await response.Content.ReadAsStringAsync();
+            Assert.AreEqual(HttpStatusCode.RequestTimeout, response.StatusCode, body);
+            StringAssert.Contains(body, "The batch timed out. No partial results are shown.");
+            StringAssert.Contains(body, "role=\"alert\"");
+            Assert.IsNull(response.Headers.Location, "A timeout must not redirect into a new batch.");
+            Assert.IsTrue(handler.Stopped.Task.IsCompletedSuccessfully);
+            Assert.AreEqual(0, clock.ActiveTimers);
+        }
+
+        Assert.AreEqual(2, handler.Calls, "The real GET/decorator chain must stop before admitting another call.");
+    }
+
+    private sealed class InterruptibleBulkHandler : HttpMessageHandler
+    {
+        private int _calls;
+        public int Calls => Volatile.Read(ref _calls);
+        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Stopped { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (request.RequestUri.Host == "async.makeboldspark.com" && Interlocked.Increment(ref _calls) > 1)
+            {
+                Started.TrySetResult();
+                try { await Task.Delay(Timeout.Infinite, cancellationToken); }
+                finally { Stopped.TrySetResult(); }
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(request.RequestUri.Host.Contains("bootswatch")
+                    ? """{"version":"5.3.8","themes":[]}""" : "{}", System.Text.Encoding.UTF8, "application/json")
+            };
+        }
     }
 
     private sealed class OfflineHandler : HttpMessageHandler

@@ -32,6 +32,12 @@
             </summary>
             <param name="logger">Logger for diagnostic output</param>
         </member>
+        <member name="M:AsyncSpark.Web.Controllers.Api.CancellationPatternsController.#ctor(Microsoft.Extensions.Logging.ILogger{AsyncSpark.Web.Controllers.Api.CancellationPatternsController},AsyncSpark.Services.IAsyncMockService,System.TimeProvider)">
+            <summary>Creates the cancellation demonstrations with injectable work and time.</summary>
+            <param name="logger">Structured diagnostic logger.</param>
+            <param name="mockService">Cancellable simulation service.</param>
+            <param name="timeProvider">Clock used for operation deadlines.</param>
+        </member>
         <member name="M:AsyncSpark.Web.Controllers.Api.CancellationPatternsController.NoCancellation(System.Int32)">
              <summary>
              Long-running operation WITHOUT cancellation support
@@ -79,7 +85,7 @@
              2. Cancel the request quickly
              3. Check logs - operation stops immediately!
             
-             **Real-world impact**: Proper cancellation can reduce server load by 30%+ in user-facing APIs.
+             **Real-world impact**: Cancelling unnecessary work releases its resources; measure the effect for your workload.
              </remarks>
         </member>
         <member name="M:AsyncSpark.Web.Controllers.Api.CancellationPatternsController.WithTimeout(System.Int32,System.Int32,System.Threading.CancellationToken)">
@@ -259,9 +265,16 @@
             </summary>
         </member>
         <member name="M:AsyncSpark.Web.Controllers.Api.RemoteController.#ctor(Microsoft.Extensions.Logging.ILogger{AsyncSpark.Web.Controllers.Api.RemoteController},Microsoft.Extensions.Caching.Memory.IMemoryCache)">
-            <summary>
-            Remote Server MOCK - Demonstrates timeout and cancellation patterns
-            </summary>
+            <summary>Creates the remote simulation using the system clock.</summary>
+            <param name="logger">Structured diagnostic logger.</param>
+            <param name="memoryCache">Application status cache.</param>
+        </member>
+        <member name="M:AsyncSpark.Web.Controllers.Api.RemoteController.#ctor(Microsoft.Extensions.Logging.ILogger{AsyncSpark.Web.Controllers.Api.RemoteController},Microsoft.Extensions.Caching.Memory.IMemoryCache,AsyncSpark.Services.IAsyncMockService,System.TimeProvider)">
+            <summary>Creates the remote simulation with injectable work and time.</summary>
+            <param name="logger">Structured diagnostic logger.</param>
+            <param name="memoryCache">Application status cache.</param>
+            <param name="mockService">Simulation service.</param>
+            <param name="timeProvider">Clock used for operation deadlines.</param>
         </member>
         <member name="M:AsyncSpark.Web.Controllers.Api.RemoteController.MockResultsAsync(System.Int32,System.Threading.CancellationToken)">
             <summary>
@@ -271,11 +284,12 @@
             <param name="cancellationToken">A cancellation token that can be used to cancel the operation.</param>
             <returns>The mock results.</returns>
         </member>
-        <member name="M:AsyncSpark.Web.Controllers.Api.RemoteController.GetResults(AsyncSpark.Models.MockResults)">
+        <member name="M:AsyncSpark.Web.Controllers.Api.RemoteController.GetResults(AsyncSpark.Models.MockResults,System.Threading.CancellationToken)">
              <summary>
              Mock long-running operation with timeout handling
              </summary>
              <param name="model">Request model with LoopCount and MaxTimeMS</param>
+             <param name="cancellationToken">Cancellation token for the HTTP request.</param>
              <returns>Results or timeout response</returns>
              <remarks>
              **Pattern**: Timeout with CancellationTokenSource
@@ -488,38 +502,36 @@
             <summary>
             Controller for handling bulk HTTP GET calls.
             </summary>
-            <remarks>
-            Initializes a new instance of the <see cref="T:AsyncSpark.Web.Controllers.BulkCallsController"/> class.
-            </remarks>
-            <param name="logger">The logger.</param>
-            <param name="getCallService">The HTTP GET call service.</param>
-            <param name="httpClientFactory">The HTTP client factory.</param>
         </member>
         <member name="M:AsyncSpark.Web.Controllers.BulkCallsController.#ctor(Microsoft.Extensions.Logging.ILogger{AsyncSpark.Web.Controllers.BulkCallsController},AsyncSpark.HttpGetCall.IHttpGetCallService,System.Net.Http.IHttpClientFactory)">
-            <summary>
-            Controller for handling bulk HTTP GET calls.
-            </summary>
-            <remarks>
-            Initializes a new instance of the <see cref="T:AsyncSpark.Web.Controllers.BulkCallsController"/> class.
-            </remarks>
-            <param name="logger">The logger.</param>
-            <param name="getCallService">The HTTP GET call service.</param>
-            <param name="httpClientFactory">The HTTP client factory.</param>
+            <summary>Creates the bulk demonstration with the system clock.</summary>
+            <param name="logger">Structured diagnostic logger.</param>
+            <param name="getCallService">HTTP GET service.</param>
+            <param name="httpClientFactory">Factory-managed transport.</param>
         </member>
-        <member name="M:AsyncSpark.Web.Controllers.BulkCallsController.CallEndpointMultipleTimes(System.Int32,System.Int32,System.String)">
+        <member name="M:AsyncSpark.Web.Controllers.BulkCallsController.#ctor(Microsoft.Extensions.Logging.ILogger{AsyncSpark.Web.Controllers.BulkCallsController},AsyncSpark.HttpGetCall.IHttpGetCallService,System.Net.Http.IHttpClientFactory,System.TimeProvider)">
+            <summary>Creates the bulk demonstration with an injectable deadline clock.</summary>
+            <param name="logger">Structured diagnostic logger.</param>
+            <param name="getCallService">HTTP GET service.</param>
+            <param name="httpClientFactory">Factory-managed transport.</param>
+            <param name="timeProvider">Clock used by the batch deadline.</param>
+        </member>
+        <member name="M:AsyncSpark.Web.Controllers.BulkCallsController.CallEndpointMultipleTimes(System.Int32,System.Int32,System.String,System.Threading.CancellationToken)">
             <summary>
             Calls the specified endpoint multiple times asynchronously.
             </summary>
             <param name="maxThreads">The maximum number of concurrent threads.</param>
             <param name="iterationCount">The number of iterations.</param>
             <param name="endpoint">The endpoint URL.</param>
+            <param name="cancellationToken">Cancellation token for the complete batch.</param>
             <returns>A list of HTTP GET call results.</returns>
         </member>
-        <member name="M:AsyncSpark.Web.Controllers.BulkCallsController.Index">
+        <member name="M:AsyncSpark.Web.Controllers.BulkCallsController.Index(System.Threading.CancellationToken)">
             <summary>
             Action method for the index page.
             </summary>
-            <returns>The index view with the results of the bulk HTTP GET calls.</returns>
+            <param name="cancellationToken">Stops waiting and in-flight work for the HTTP request.</param>
+            <returns>The completed results, or an empty results view with status 408/499 for an interrupted batch.</returns>
         </member>
         <member name="M:AsyncSpark.Web.Controllers.BulkCallsController.Create">
             <summary>
@@ -527,14 +539,15 @@
             </summary>
             <returns>The create view.</returns>
         </member>
-        <member name="M:AsyncSpark.Web.Controllers.BulkCallsController.Create(System.Int32,System.Int32,System.String)">
+        <member name="M:AsyncSpark.Web.Controllers.BulkCallsController.Create(System.Int32,System.Int32,System.String,System.Threading.CancellationToken)">
             <summary>
             Action method for handling the form submission to create a new bulk call test.
             </summary>
             <param name="maxThreads">The maximum number of concurrent threads.</param>
             <param name="iterationCount">The number of iterations.</param>
             <param name="endpoint">The endpoint URL.</param>
-            <returns>Redirects to the index view with the results of the bulk HTTP GET calls.</returns>
+            <param name="cancellationToken">Stops waiting and in-flight work for the HTTP request.</param>
+            <returns>Redirects after success, or renders an interrupted batch without partial results using status 408/499.</returns>
         </member>
         <member name="T:AsyncSpark.Web.Controllers.HomeController">
             <summary>

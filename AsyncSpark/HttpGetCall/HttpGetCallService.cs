@@ -23,10 +23,12 @@ public class HttpGetCallService : IHttpGetCallService
     {
         try
         {
+            ct.ThrowIfCancellationRequested();
             using var httpClient = _clientFactory.CreateClient();
-            var response = await httpClient.GetAsync(statusCall.StatusPath, ct).ConfigureAwait(false);
+            using var response = await httpClient.GetAsync(statusCall.StatusPath, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
             var StatusResults = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+            ct.ThrowIfCancellationRequested();
             try
             {
                 statusCall.StatusResults = JsonSerializer.Deserialize<T>(StatusResults);
@@ -36,7 +38,12 @@ public class HttpGetCallService : IHttpGetCallService
                 _logger.LogCritical("HttpGetCallService:GetAsync:DeserializeException: {ErrorMessage}", ex.Message);
                 statusCall.StatusResults = JsonSerializer.Deserialize<dynamic>(StatusResults);
             }
-
+            ct.ThrowIfCancellationRequested();
+        }
+        catch (OperationCanceledException)
+        {
+            _logger.LogInformation("HTTP GET operation cancelled");
+            throw;
         }
         catch (Exception ex)
         {

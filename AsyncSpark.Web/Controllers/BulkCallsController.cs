@@ -5,15 +5,30 @@ namespace AsyncSpark.Web.Controllers;
 /// <summary>
 /// Controller for handling bulk HTTP GET calls.
 /// </summary>
-/// <remarks>
-/// Initializes a new instance of the <see cref="BulkCallsController"/> class.
-/// </remarks>
-/// <param name="logger">The logger.</param>
-/// <param name="getCallService">The HTTP GET call service.</param>
-/// <param name="httpClientFactory">The HTTP client factory.</param>
-public class BulkCallsController(ILogger<BulkCallsController> logger, IHttpGetCallService getCallService, IHttpClientFactory httpClientFactory) : BaseController(logger, httpClientFactory)
+public class BulkCallsController : BaseController
 {
-    private static readonly object WriteLock = new();
+    private readonly IHttpGetCallService _getCallService;
+    private readonly TimeProvider _timeProvider;
+
+    /// <summary>Creates the bulk demonstration with the system clock.</summary>
+    /// <param name="logger">Structured diagnostic logger.</param>
+    /// <param name="getCallService">HTTP GET service.</param>
+    /// <param name="httpClientFactory">Factory-managed transport.</param>
+    public BulkCallsController(ILogger<BulkCallsController> logger, IHttpGetCallService getCallService,
+        IHttpClientFactory httpClientFactory) : this(logger, getCallService, httpClientFactory, TimeProvider.System) { }
+
+    /// <summary>Creates the bulk demonstration with an injectable deadline clock.</summary>
+    /// <param name="logger">Structured diagnostic logger.</param>
+    /// <param name="getCallService">HTTP GET service.</param>
+    /// <param name="httpClientFactory">Factory-managed transport.</param>
+    /// <param name="timeProvider">Clock used by the batch deadline.</param>
+    [Microsoft.Extensions.DependencyInjection.ActivatorUtilitiesConstructor]
+    public BulkCallsController(ILogger<BulkCallsController> logger, IHttpGetCallService getCallService,
+        IHttpClientFactory httpClientFactory, TimeProvider timeProvider) : base(logger, httpClientFactory)
+    {
+        _getCallService = getCallService ?? throw new ArgumentNullException(nameof(getCallService));
+        _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
+    }
 
     /// <summary>
     /// Calls the specified endpoint multiple times asynchronously.
@@ -21,60 +36,82 @@ public class BulkCallsController(ILogger<BulkCallsController> logger, IHttpGetCa
     /// <param name="maxThreads">The maximum number of concurrent threads.</param>
     /// <param name="iterationCount">The number of iterations.</param>
     /// <param name="endpoint">The endpoint URL.</param>
+    /// <param name="cancellationToken">Cancellation token for the complete batch.</param>
     /// <returns>A list of HTTP GET call results.</returns>
-    private async Task<List<HttpGetCallResults>> CallEndpointMultipleTimes(int maxThreads = 1, int iterationCount = 10, string endpoint = "https://async.makeboldspark.com/status")
+    private async Task<List<HttpGetCallResults>> CallEndpointMultipleTimes(int maxThreads = 1, int iterationCount = 10,
+        string endpoint = "https://async.makeboldspark.com/status", CancellationToken cancellationToken = default)
     {
-        int curIndex = 0;
-        // Create a SemaphoreSlim with a maximum of maxThreads concurrent requests
-        SemaphoreSlim semaphore = new(maxThreads);
-        List<HttpGetCallResults> results = [];
-        var cts = CreateCancellationTokenSource(TimeSpan.FromSeconds(2));
+        using var semaphore = new SemaphoreSlim(maxThreads);
+        using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(2), _timeProvider);
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(
+            cancellationToken, HttpContext?.RequestAborted ?? default, timeoutCts.Token);
+        var token = linkedCts.Token;
+        var tasks = new List<Task<HttpGetCallResults>>();
+        HttpGetCallResults[] results;
 
-        // Create a list of tasks to make the GetAsync calls
-        List<Task> tasks = [];
-        for (int i = 0; i < iterationCount; i++)
+        async Task<HttpGetCallResults> RunAsync(int iteration)
         {
-            // Acquire the semaphore before making the request
-            await semaphore.WaitAsync();
-            curIndex++;
-            var statusCall = new HttpGetCallResults(curIndex, endpoint);
-            // Create a task to make the request
-            tasks.Add(Task.Run(async () =>
+            try
             {
-                try
-                {
-                    // Get the async results
-                    var result = await getCallService.GetAsync<ApplicationStatus>(statusCall, cts.Token);
-                    lock (WriteLock)
-                    {
-                        results.Add(result);
-                    }
-                }
-                finally
-                {
-                    // Release the semaphore
-                    semaphore.Release();
-                }
-            }));
+                token.ThrowIfCancellationRequested();
+                return await _getCallService.GetAsync<ApplicationStatus>(
+                    new HttpGetCallResults(iteration, endpoint), token);
+            }
+            finally
+            {
+                semaphore.Release();
+            }
         }
 
-        // Wait for all tasks to complete
-        await Task.WhenAll(tasks);
+        try
+        {
+            for (var iteration = 1; iteration <= iterationCount; iteration++)
+            {
+                await semaphore.WaitAsync(token);
+                tasks.Add(RunAsync(iteration));
+            }
+        }
+        finally
+        {
+            // Admission may be cancelled while other calls still own permits. Drain them before disposing resources.
+            results = await Task.WhenAll(tasks);
+        }
 
-        // Log a message when all calls are complete
+        token.ThrowIfCancellationRequested();
         _logger.LogInformation("All calls complete");
-        return results;
+        return results.ToList();
     }
 
     // GET: BulkCallsController
     /// <summary>
     /// Action method for the index page.
     /// </summary>
-    /// <returns>The index view with the results of the bulk HTTP GET calls.</returns>
-    public async Task<ActionResult> Index()
+    /// <param name="cancellationToken">Stops waiting and in-flight work for the HTTP request.</param>
+    /// <returns>The completed results, or an empty results view with status 408/499 for an interrupted batch.</returns>
+    public async Task<ActionResult> Index(CancellationToken cancellationToken = default)
     {
-        var results = await CallEndpointMultipleTimes();
-        return View(results);
+        try
+        {
+            var results = await CallEndpointMultipleTimes(cancellationToken: cancellationToken);
+            return View(results);
+        }
+        catch (OperationCanceledException)
+        {
+            return InterruptedBatch(cancellationToken);
+        }
+    }
+
+    private ViewResult InterruptedBatch(CancellationToken cancellationToken)
+    {
+        var callerCancelled = cancellationToken.IsCancellationRequested ||
+            HttpContext?.RequestAborted.IsCancellationRequested == true;
+        var outcome = callerCancelled ? "cancelled" : "timed out";
+        _logger.LogInformation("Bulk API batch {Outcome}", outcome);
+        ViewData["BulkCallError"] = $"The batch {outcome}. No partial results are shown. Start a new test to try again.";
+        // Render directly: redirecting to Index would start another batch after cancellation.
+        var view = View(nameof(Index), Array.Empty<HttpGetCallResults>());
+        view.StatusCode = callerCancelled ? StatusCodes.Status499ClientClosedRequest : StatusCodes.Status408RequestTimeout;
+        return view;
     }
 
     // GET: BulkCallsController/Create
@@ -97,10 +134,11 @@ public class BulkCallsController(ILogger<BulkCallsController> logger, IHttpGetCa
     /// <param name="maxThreads">The maximum number of concurrent threads.</param>
     /// <param name="iterationCount">The number of iterations.</param>
     /// <param name="endpoint">The endpoint URL.</param>
-    /// <returns>Redirects to the index view with the results of the bulk HTTP GET calls.</returns>
+    /// <param name="cancellationToken">Stops waiting and in-flight work for the HTTP request.</param>
+    /// <returns>Redirects after success, or renders an interrupted batch without partial results using status 408/499.</returns>
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<ActionResult> Create(int maxThreads, int iterationCount, string endpoint)
+    public async Task<ActionResult> Create(int maxThreads, int iterationCount, string endpoint, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -109,9 +147,13 @@ public class BulkCallsController(ILogger<BulkCallsController> logger, IHttpGetCa
                 endpoint = "https://async.makeboldspark.com/status";
             }
 
-            var results = await CallEndpointMultipleTimes(maxThreads, iterationCount, endpoint);
+            var results = await CallEndpointMultipleTimes(maxThreads, iterationCount, endpoint, cancellationToken);
             TempData["BulkCallSuccess"] = $"Successfully completed {results.Count} API calls out of {iterationCount} requested";
             return RedirectToAction(nameof(Index));
+        }
+        catch (OperationCanceledException)
+        {
+            return InterruptedBatch(cancellationToken);
         }
         catch (Exception ex)
         {

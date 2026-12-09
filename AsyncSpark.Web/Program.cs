@@ -40,6 +40,8 @@ builder.Services.AddHttpClient("default", client =>
 });
 
 builder.Services.AddMemoryCache();
+builder.Services.TryAddSingleton<TimeProvider>(TimeProvider.System);
+builder.Services.AddTransient<IAsyncMockService, AsyncMockService>();
 
 // Register new services
 builder.Services.AddScoped<IConfigurationValidationService, ConfigurationValidationService>();
