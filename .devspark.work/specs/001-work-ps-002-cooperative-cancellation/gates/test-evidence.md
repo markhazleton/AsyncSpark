@@ -5,7 +5,28 @@ devspark_version: 9.7.0
 # Cancellation test evidence
 
 Local runs below used HEAD `a0aa42045433fca1e7ab71f020777e0134de6e4d` with a dirty working tree.
-They are local evidence, not clean-commit or hosted-environment passes.
+They are local evidence, distinct from the clean hosted run below.
+
+## Hosted Linux verification
+
+- commit: 9a42f376e8cc5a4e9f1648022b8a7fa26cff6f04
+- tree: clean GitHub Actions checkout
+- command: `dotnet test AsyncSpark.Tests/AsyncSpark.Tests.csproj --configuration Release --collect:"XPlat Code Coverage" --logger trx --results-directory ./TestResults --no-build --no-restore --blame-hang-timeout 60s`
+- result: 102 passed, 0 failed, 0 skipped; exit 0
+- run_at: 2026-12-09T21:13:46Z
+- run_by: GitHub Actions workflow_dispatch, requested by implement
+- environment: Ubuntu 26.04 GitHub-hosted runner, net10.0
+- source: [workflow run 48406521663](https://github.com/markhazleton/AsyncSpark/actions/runs/48406521663), build job 148670195561
+
+`dotnet build AsyncSpark.sln --configuration Release --no-restore` passed with zero warnings/errors.
+`./.github/scripts/check-coverage.ps1 -ResultsDirectory ./TestResults` passed at 83.82%
+(1,963/2,342 lines; required 80%). npm audit reported zero vulnerabilities; NuGet restore/audit,
+publish, and artifact upload succeeded. The deployment job was skipped on the feature branch.
+The job log confirms checkout SHA `9a42f376e8cc5a4e9f1648022b8a7fa26cff6f04`.
+
+The subsequent completion commit changes only this evidence and work.md. Reuse of this hosted
+result is valid: no tested behavior, dependency, test, shared fixture, configuration, or environment
+changes after this run. No separate independent review or deployed-environment pass is claimed.
 
 ## Completed bulk response and host regression
 
@@ -67,6 +88,6 @@ the newer response and host regressions above provide its evidence.
 
 ## Evidence limits
 
-No new hosted Linux run was executed. WSL inventory found Ubuntu, but `dotnet` was absent in that
-environment; Docker could not connect to its daemon. The previous failed hosted run is not replaced
-by a local pass. No independent verification/closeout gate is asserted by this test record.
+Earlier local WSL/Docker checks could not provide Linux evidence; the hosted run above now supplies
+it. Provider traffic remains replaced by offline HTTP handlers, so no live provider or production
+deployment validation is claimed. No independent verification/closeout gate is asserted by this record.

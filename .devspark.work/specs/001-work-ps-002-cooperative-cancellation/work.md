@@ -6,7 +6,7 @@ branch: 001-work-ps-002-cooperative-cancellation
 
 # Cooperative cancellation through actual work
 
-**Status**: In Progress
+**Status**: Complete
 
 ## Intended outcome
 
@@ -56,7 +56,7 @@ or leaked permits, and preserve the constitutional 80% coverage gate. Do not cou
 
 ## Current implementation status and next action
 
-Implementation has started from the main update at `a0aa420`. The independent cancellation changes
+Implementation started from the main update at `a0aa420` and is committed as `9a42f37`. The cancellation changes
 are implemented: real asynchronous mock work, injectable time for deterministic deadlines,
 GET/decorator cancellation propagation and response disposal, request-linked remote cancellation,
 truthful cleanup metadata, bulk admission/in-flight cleanup, and explicit all-or-nothing bulk
@@ -68,17 +68,21 @@ local suite passed 102/102, zero skipped, with 83.86% coverage (1,964/2,342 line
 build passed with zero warnings/errors. Current knowledge/integrity and planning-reference checks
 pass. These are Windows/local-host results, not hosted Linux evidence.
 
-## Unresolved decisions and verification
+## Completion and delivery
 
 The earlier bulk presentation question is resolved by preserving the existing result contract
 described above. Cancellation response and host-level transport termination tests now pass.
 
-Hosted Linux verification remains pending. Ubuntu is available locally but has no dotnet executable;
-Docker's daemon is unavailable. Use the existing workflow_dispatch on the published feature branch
-to obtain Linux evidence; its deployment job is restricted to main. The controlled host regression
-now proves the timeout on the real application chain locally, without the prior one-millisecond
-scheduling assumption. No SDK/system installation or production deployment is needed.
+Hosted Linux verification passed on committed source `9a42f376e8cc5a4e9f1648022b8a7fa26cff6f04`:
+[GitHub Actions run 48406521663](https://github.com/markhazleton/AsyncSpark/actions/runs/48406521663).
+All 102 tests passed, zero skipped, coverage 83.82% (1,963/2,342 lines), and the Release build had
+zero warnings/errors. npm audit reported zero vulnerabilities, NuGet restore/audit succeeded,
+and publish/artifact upload passed. Production deployment was skipped for this feature branch.
+No local SDK/system installation was necessary. The host timeout regression no longer relies
+on the prior one-millisecond scheduling assumption.
 
-Next: commit and publish the reviewed delta, then obtain hosted Linux results using the existing
-workflow on this branch. Keep this note In Progress
-until the full requested outcome and required evidence are satisfied.
+No implementation decisions or required verification remain open. The follow-up completion
+commit changes this note and test evidence only; the Linux result remains applicable because
+production code, tests, fixtures, dependencies, and configuration are unchanged.
+
+Next: publish the completion evidence and create the requested pull request targeting main.
