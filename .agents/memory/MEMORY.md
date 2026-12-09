@@ -1,0 +1,1 @@
+- [Linux MSBuild CsvOutputFolder Backslash Bug](linux-msbuild-csvoutput-bug.md) — Windows-style CsvOutputFolder creates a backslash folder in AsyncSpark.Web that breaks MSBuild **/*.resx globbing on Linux.

@@ -1,42 +1,56 @@
-﻿@using AsyncSpark.Web.Models;
+@using AsyncSpark.Web.Models;
 @using System.Reflection;
 @{
     var currentYear = DateTime.Now.Year.ToString();
     var status = new ApplicationStatus(Assembly.GetExecutingAssembly());
 }
-<footer class="bg-body-tertiary border-top py-4 mt-auto">
+<footer class="mbs-footer py-5 mt-auto">
     <div class="container">
-        <div class="row gy-3 align-items-center">
-            <div class="col-lg-4 col-md-4 col-sm-12 text-center text-md-start">
-                <div>
-                    <p class="mb-1"><i class="bi bi-code-square me-2"></i>Version: @status.BuildVersion?.ToString()</p>
-                    <a href="https://github.com/markhazleton/AsyncSpark" target="_blank" class="link-primary">
-                        <i class="bi bi-github me-2"></i>GitHub Repository
-                    </a>
+        <div class="row gy-4 align-items-start">
+            <div class="col-lg-4 col-md-6">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <svg width="34" height="18" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 412 208" fill="none" aria-hidden="true">
+                        <path fill="#982407" d="M287.64,207.95H0L236.35,24.05l51.3,183.9Z"></path>
+                        <path fill="#F7F4EF" d="M412,207.95H103.29L368.03,0l43.97,207.95Z"></path>
+                    </svg>
+                    <div class="d-flex flex-column lh-1">
+                        <span class="fw-bold text-white fs-5">AsyncSpark</span>
+                        <span style="font-size: 0.65rem; letter-spacing: 0.12em; color: #f2b277;" class="text-uppercase fw-bold mt-1">Make Bold Spark</span>
+                    </div>
                 </div>
+                <p class="small mb-2">
+                    Production-ready .NET 10 reference implementation for async/await, resilience policies, and WebSpark libraries.
+                </p>
+                <p class="small mb-0 text-white-50">
+                    Version @status.BuildVersion?.ToString() &middot; Built @status.BuildDate.ToLocalTime().ToString("MMM dd, yyyy")
+                </p>
             </div>
-            <div class="col-lg-4 col-md-4 col-sm-12 text-center">
-                <div>
-                    <p class="mb-1 fs-5"><i class="bi bi-lightning-charge me-2"></i><a href="https://async.makeboldspark.com" class="link-body-emphasis text-decoration-none">AsyncSpark</a></p>
-                    <p class="mb-0 small"><a href="https://makeboldspark.com" class="link-secondary text-decoration-none">Make Bold Spark</a> &middot; <i class="bi bi-c-circle me-1"></i>2020-@currentYear</p>
-                </div>
+
+            <div class="col-lg-4 col-md-6">
+                <div class="mbs-footer-heading">Make Bold Spark Ecosystem</div>
+                <ul class="list-unstyled small mb-0 d-flex flex-column gap-2">
+                    <li><a href="https://makeboldspark.com" target="_blank" rel="noopener">Make Bold Spark</a></li>
+                    <li><a href="https://httpclientutility.makeboldspark.com" target="_blank" rel="noopener">HttpClientUtility</a></li>
+                    <li><a href="https://bootstrap.makeboldspark.com" target="_blank" rel="noopener">BootstrapSpark</a></li>
+                    <li><a href="https://async.makeboldspark.com" target="_blank" rel="noopener">AsyncSpark (async.makeboldspark.com)</a></li>
+                </ul>
             </div>
-            <div class="col-lg-4 col-md-4 col-sm-12 text-center text-md-end">
-                <div>
-                    <p class="mb-1"><i class="bi bi-clock-history me-2"></i>Last Built: @status.BuildDate.ToLocalTime().ToString("MMM dd, yyyy")</p>
-                    <a href="https://markhazleton.com" title="Mark Hazleton, Solutions Architect, Lifelong Learner" target="_blank" class="link-primary">
-                        <i class="bi bi-person-badge me-2"></i>Mark Hazleton
-                    </a>
-                </div>
+
+            <div class="col-lg-4 col-md-12">
+                <div class="mbs-footer-heading">Resources &amp; Author</div>
+                <ul class="list-unstyled small mb-0 d-flex flex-column gap-2">
+                    <li><a href="/scalar/v1"><i class="bi bi-braces me-2"></i>Interactive Scalar API Docs</a></li>
+                    <li><a href="https://github.com/markhazleton/AsyncSpark" target="_blank" rel="noopener"><i class="bi bi-github me-2"></i>GitHub Repository</a></li>
+                    <li><a href="https://markhazleton.com" target="_blank" rel="noopener"><i class="bi bi-person-badge me-2"></i>Mark Hazleton</a></li>
+                    <li><a href="https://makeboldsolutions.com" target="_blank" rel="noopener"><i class="bi bi-building me-2"></i>Make Bold Solutions</a></li>
+                </ul>
             </div>
         </div>
-        <div class="row border-top pt-2 mt-2">
-            <div class="col-12 text-center">
-                <p class="mb-0 small">
-                    <a href="https://async.makeboldspark.com">AsyncSpark</a> —
-                    built by <a href="https://markhazleton.com">Mark Hazleton</a> ·
-                    <a href="https://makeboldsolutions.com">Make Bold Solutions</a>
-                </p>
+
+        <div class="row border-top mbs-footer-divider pt-3 mt-4">
+            <div class="col-12 d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 small text-white-50">
+                <span>&copy; 2020-@currentYear <a href="https://makeboldsolutions.com" target="_blank" rel="noopener">Make Bold Solutions</a> &middot; Built by <a href="https://markhazleton.com" target="_blank" rel="noopener">Mark Hazleton</a></span>
+                <span>Part of <a href="https://makeboldspark.com" target="_blank" rel="noopener">Make Bold Spark</a></span>
             </div>
         </div>
     </div>

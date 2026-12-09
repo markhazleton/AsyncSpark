@@ -2,13 +2,19 @@
     ViewData["Title"] = "Bootstrap 5 Kitchen Sink";
 }
 
-<div class="container-fluid py-4">
-    <header class="text-center mb-4">
-        <h1 class="display-4 fw-bold text-primary">
-            <i class="bi bi-palette me-2"></i>Bootstrap 5 Kitchen Sink
-        </h1>
-        <p class="lead">Preview and markup for every Bootstrap 5 component &mdash; switch themes to evaluate</p>
-    </header>
+@section Hero {
+<section class="mbs-page-header">
+    <div class="container position-relative" style="z-index: 1;">
+        <span class="mbs-kicker">Make Bold Spark &middot; Bootstrap 5 + WebSpark.Bootswatch</span>
+        <h1>Bootstrap 5 Kitchen Sink</h1>
+        <p class="lead">
+            Preview every Bootstrap 5 component with Make Bold Spark styling and live Bootswatch theme switching.
+        </p>
+    </div>
+</section>
+}
+
+<div class="container-fluid py-2">
 
     <!-- Sticky section nav -->
     <nav class="mb-5">

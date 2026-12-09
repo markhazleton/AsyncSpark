@@ -1,149 +1,217 @@
 @model Microsoft.AspNetCore.Html.HtmlString
 @{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Async/Await Reference for .NET 10";
 }
 
+@section Hero {
+<section class="mbs-hero">
+    <div class="container position-relative" style="z-index: 1;">
+        <div class="row">
+            <div class="col-lg-9">
+                <span class="mbs-kicker">Make Bold Spark &middot; Open Source .NET 10 Reference</span>
+                <h1 class="mbs-hero-title">
+                    Async/Await, <span class="mbs-hero-accent">without the pitfalls.</span>
+                </h1>
+                <p class="mbs-hero-lead">
+                    AsyncSpark demonstrates production-grade C# asynchronous patterns, cancellation token propagation,
+                    Polly resilience policies, and WebSpark libraries in one live ASP.NET Core 10 application.
+                </p>
+
+                <div class="mbs-hero-meta">
+                    <span>Framework <strong>.NET 10</strong></span>
+                    <span>Resilience <strong>Polly 8</strong></span>
+                    <span>API Explorer <strong>Scalar OpenAPI</strong></span>
+                    <span>Theme <strong>Bootstrap 5 + Bootswatch</strong></span>
+                </div>
+
+                <div>
+                    <div class="mbs-cli-bar">
+                        <span class="mbs-cli-prompt">$</span>
+                        <span>dotnet run --project AsyncSpark.Web</span>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-3">
+                    <a href="/home/learn" class="btn btn-primary btn-lg px-4">
+                        <i class="bi bi-mortarboard-fill me-2"></i>Start Learning
+                    </a>
+                    <a href="/scalar/v1" class="btn mbs-btn-hero-secondary btn-lg px-4">
+                        <i class="bi bi-braces me-2"></i>Try the API
+                    </a>
+                    <a href="/home/webspark" class="btn mbs-btn-hero-secondary btn-lg px-4">
+                        <i class="bi bi-box-seam me-2"></i>WebSpark Packages
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+}
+
+<!-- Signature Make Bold Spark Callout -->
 <div class="row justify-content-center mb-5">
     <div class="col-lg-10">
-        <div class="text-center mb-4">
-            <p class="text-body-secondary small mb-1">
-                Part of <a href="https://makeboldspark.com" target="_blank" rel="noopener" class="link-secondary">Make Bold Spark</a>
-                &mdash; technical demonstrations by <a href="https://markhazleton.com" target="_blank" rel="noopener" class="link-secondary">Mark Hazleton</a>,
-                <a href="https://makeboldsolutions.com" target="_blank" rel="noopener" class="link-secondary">Make Bold Solutions</a>
-            </p>
+        <div class="mbs-callout">
+            <strong>Part of the Make Bold Spark ecosystem:</strong>
+            Built by <a href="https://markhazleton.com" target="_blank" rel="noopener">Mark Hazleton</a> at
+            <a href="https://makeboldsolutions.com" target="_blank" rel="noopener">Make Bold Solutions</a>.
+            Explore companion projects including
+            <a href="https://httpclientutility.makeboldspark.com" target="_blank" rel="noopener">HttpClientUtility</a>,
+            <a href="https://bootstrap.makeboldspark.com" target="_blank" rel="noopener">BootstrapSpark</a>, and
+            <a href="https://makeboldspark.com" target="_blank" rel="noopener">Make Bold Spark &rarr;</a>
         </div>
-        <div class="text-center mb-5">
-            <h1 class="display-4 fw-bold mb-3">
-                <i class="bi bi-lightning-charge-fill me-2 icon-pulse"></i>Master Async/Await in C#
-            </h1>
-            <p class="lead">
-                Learn async programming through interactive examples, real-world scenarios, and hands-on API exploration
-            </p>
-            <div class="mt-4">
-                <a href="/home/learn" class="btn btn-lg btn-primary me-3">
-                    <i class="bi bi-mortarboard-fill me-2"></i>Start Learning
-                </a>
-                <a href="/scalar/v1" class="btn btn-lg btn-outline-secondary">
-                    <i class="bi bi-braces me-2"></i>Try the API
-                </a>
+    </div>
+</div>
+
+<!-- Key Architecture Pillars -->
+<div class="row justify-content-center mb-5">
+    <div class="col-lg-10">
+        <div class="mbs-metric-strip py-4">
+            <div class="row g-4 text-center text-md-start">
+                <div class="col-6 col-md-3">
+                    <div class="mbs-metric-value">.NET 10</div>
+                    <div class="mbs-metric-label">Modern Runtime</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="mbs-metric-value">Polly 8</div>
+                    <div class="mbs-metric-label">Resilience Policies</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="mbs-metric-value">Scalar</div>
+                    <div class="mbs-metric-label">OpenAPI 3.1 Docs</div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="mbs-metric-value">WebSpark</div>
+                    <div class="mbs-metric-label">NuGet Ecosystem</div>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
+<!-- What You'll Learn -->
+<div class="row g-4 mb-5 justify-content-center">
+    <div class="col-lg-10">
+        <div class="mb-4">
+            <span class="mbs-kicker-dark">Core Async Patterns</span>
+            <h2 class="mb-2">What You'll Learn</h2>
+            <p class="text-body-secondary mb-0">Hands-on interactive demos backed by real ASP.NET Core endpoints and structured telemetry.</p>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card mbs-card-hover h-100 p-4 d-flex flex-column">
+                    <div class="mbs-icon-badge mb-3">
+                        <i class="bi bi-shield-shaded"></i>
+                    </div>
+                    <h4 class="mb-2">Resilience Patterns</h4>
+                    <p class="text-body-secondary mb-3">Master retry policies, circuit breakers, and timeout handling using Polly.</p>
+                    <ul class="list-unstyled small mb-4 flex-grow-1">
+                        <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Exponential backoff with jitter</li>
+                        <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Handling transient failures</li>
+                        <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Production-ready error handling</li>
+                    </ul>
+                    <a href="/polly" class="btn btn-sm btn-outline-primary align-self-start">
+                        Try Polly Demo <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card mbs-card-hover h-100 p-4 d-flex flex-column">
+                    <div class="mbs-icon-badge mb-3">
+                        <i class="bi bi-stopwatch"></i>
+                    </div>
+                    <h4 class="mb-2">Cancellation &amp; Timeouts</h4>
+                    <p class="text-body-secondary mb-3">Understand how to properly cancel operations and implement timeouts.</p>
+                    <ul class="list-unstyled small mb-4 flex-grow-1">
+                        <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>CancellationToken patterns</li>
+                        <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Linked token sources</li>
+                        <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Resource cleanup on cancel</li>
+                    </ul>
+                    <a href="/home/learn#module2" class="btn btn-sm btn-outline-primary align-self-start">
+                        Learn Module <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card mbs-card-hover h-100 p-4 d-flex flex-column">
+                    <div class="mbs-icon-badge mb-3">
+                        <i class="bi bi-lightning-charge"></i>
+                    </div>
+                    <h4 class="mb-2">Parallel Execution</h4>
+                    <p class="text-body-secondary mb-3">Learn Task.WhenAll and SemaphoreSlim for efficient concurrency.</p>
+                    <ul class="list-unstyled small mb-4 flex-grow-1">
+                        <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Sequential vs. parallel comparison</li>
+                        <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Throttling with semaphores</li>
+                        <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Performance optimization</li>
+                    </ul>
+                    <a href="/bulkcalls" class="btn btn-sm btn-outline-primary align-self-start">
+                        Try Bulk Demo <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- API Docs & Theme Switcher -->
+<div class="row g-4 mb-5 justify-content-center">
+    <div class="col-lg-10">
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="card mbs-card-hover p-4 h-100 d-flex flex-column">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="mbs-icon-badge me-3">
+                            <i class="bi bi-code-slash"></i>
+                        </div>
+                        <h3 class="mb-0 h4">Interactive API Documentation</h3>
+                    </div>
+                    <p class="text-body-secondary mb-4 flex-grow-1">
+                        Explore every cancellation, concurrency, remote resilience, and weather endpoint through our Scalar OpenAPI 3.1 explorer with live request testing.
+                    </p>
+                    <a href="/scalar/v1" class="btn btn-primary align-self-start">
+                        <i class="bi bi-braces me-1"></i> Open Scalar API Docs
+                    </a>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card mbs-card-hover p-4 h-100 d-flex flex-column">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="mbs-icon-badge me-3">
+                            <i class="bi bi-palette"></i>
+                        </div>
+                        <h3 class="mb-0 h4">Bootstrap 5 + WebSpark.Bootswatch</h3>
+                    </div>
+                    <p class="text-body-secondary mb-3 flex-grow-1">
+                        Powered by <a href="https://www.nuget.org/packages/WebSpark.Bootswatch" target="_blank" rel="noopener">WebSpark.Bootswatch</a>,
+                        AsyncSpark stays a pure Bootstrap 5 site with real-time theme switching and cookie-persisted light/dark mode in the navigation bar.
+                    </p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="/home/webspark" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-box-seam me-1"></i>WebSpark Packages
+                        </a>
+                        <a href="/home/themedemo" class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-brush me-1"></i>Theme Kitchen Sink
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- AsyncSpark Documentation -->
 <div class="row g-4 justify-content-center">
     <div class="col-lg-10">
-        <div class="card shadow-sm p-4">
-            <div class="card-header bg-transparent border-0 mb-3">
-                <h3 class="mb-0 d-flex align-items-center">
+        <div class="card p-4">
+            <div class="card-header bg-transparent border-bottom pb-3 mb-3 px-0 pt-0">
+                <span class="mbs-kicker-dark mb-1">Project README</span>
+                <h3 class="mb-0 d-flex align-items-center h4">
                     <i class="bi bi-file-earmark-text me-2 text-primary"></i>
                     <span>AsyncSpark Documentation</span>
                 </h3>
             </div>
-            <div class="card-body">
+            <div class="card-body px-0 pb-0">
                 @Html.Raw(Model)
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="row g-4 mt-5 justify-content-center">
-    <div class="col-lg-10">
-        <h2 class="text-center mb-4">
-            What You'll Learn
-        </h2>
-        <div class="row g-4">
-            <div class="col-md-4">
-                <div class="card h-100 p-4">
-                    <div class="d-inline-block p-3 rounded-circle mb-3 bg-primary bg-opacity-10">
-                        <i class="bi bi-shield-shaded fs-1 text-primary"></i>
-                    </div>
-                    <h4>Resilience Patterns</h4>
-                    <p class="mb-3">Master retry policies, circuit breakers, and timeout handling using Polly.</p>
-                    <ul class="list-unstyled small mb-4">
-                        <li class="mb-2"><i class="bi bi-check2 text-success me-2"></i>Exponential backoff with jitter</li>
-                        <li class="mb-2"><i class="bi bi-check2 text-success me-2"></i>Handling transient failures</li>
-                        <li class="mb-2"><i class="bi bi-check2 text-success me-2"></i>Production-ready error handling</li>
-                    </ul>
-                    <a href="/polly" class="btn btn-sm btn-outline-primary">
-                        <i class="bi bi-arrow-right-circle me-1"></i> Try Polly Demo
-                    </a>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card h-100 p-4">
-                    <div class="d-inline-block p-3 rounded-circle mb-3 bg-secondary bg-opacity-10">
-                        <i class="bi bi-stopwatch fs-1 text-secondary"></i>
-                    </div>
-                    <h4>Cancellation & Timeouts</h4>
-                    <p class="mb-3">Understand how to properly cancel operations and implement timeouts.</p>
-                    <ul class="list-unstyled small mb-4">
-                        <li class="mb-2"><i class="bi bi-check2 text-success me-2"></i>CancellationToken patterns</li>
-                        <li class="mb-2"><i class="bi bi-check2 text-success me-2"></i>Linked token sources</li>
-                        <li class="mb-2"><i class="bi bi-check2 text-success me-2"></i>Resource cleanup on cancel</li>
-                    </ul>
-                    <a href="/home/learn#module2" class="btn btn-sm btn-outline-secondary">
-                        <i class="bi bi-mortarboard me-1"></i> Learn Module
-                    </a>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card h-100 p-4">
-                    <div class="d-inline-block p-3 rounded-circle mb-3 bg-danger bg-opacity-10">
-                        <i class="bi bi-lightning fs-1 text-danger"></i>
-                    </div>
-                    <h4>Parallel Execution</h4>
-                    <p class="mb-3">Learn Task.WhenAll and SemaphoreSlim for efficient concurrency.</p>
-                    <ul class="list-unstyled small mb-4">
-                        <li class="mb-2"><i class="bi bi-check2 text-success me-2"></i>Sequential vs. parallel comparison</li>
-                        <li class="mb-2"><i class="bi bi-check2 text-success me-2"></i>Throttling with semaphores</li>
-                        <li class="mb-2"><i class="bi bi-check2 text-success me-2"></i>Performance optimization</li>
-                    </ul>
-                    <a href="/bulkcalls" class="btn btn-sm btn-outline-danger">
-                        <i class="bi bi-arrow-right-circle me-1"></i> Try Bulk Demo
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="row g-4 mt-5 justify-content-center">
-    <div class="col-lg-10">
-        <div class="row g-4">
-            <div class="col-md-6">
-                <div class="card p-4 h-100">
-                    <div class="d-flex align-items-center mb-4">
-                        <i class="bi bi-code-slash fs-1 me-3 text-primary"></i>
-                        <h3 class="mb-0">API Documentation</h3>
-                    </div>
-                    <p class="lead mb-4">
-                        Explore the API endpoints available in this demo application through our beautiful Scalar API documentation.
-                    </p>
-                    <a href="/scalar/v1" class="btn btn-primary">
-                        <i class="bi bi-braces me-1"></i> View API Docs
-                    </a>
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="card p-4 h-100">
-                    <div class="d-flex align-items-center mb-4">
-                        <i class="bi bi-palette fs-1 me-3 text-primary"></i>
-                        <h3 class="mb-0">Theme Switcher</h3>
-                    </div>
-                    <p class="mb-3">
-                        This application features a dynamic theme system powered by
-                        <a href="https://www.nuget.org/packages/WebSpark.Bootswatch" target="_blank" rel="noopener">WebSpark.Bootswatch</a>
-                        &mdash; a NuGet package by <a href="https://markhazleton.com" target="_blank" rel="noopener">Mark Hazleton</a>
-                        that wraps <a href="https://bootswatch.com/" target="_blank" rel="noopener">Bootswatch</a> themes for ASP.NET Core.
-                    </p>
-                    <p class="mb-3">
-                        Click the theme button in the navigation bar to switch between 25+ professionally designed themes in real time. Your preference is saved automatically via cookie.
-                    </p>
-                    <a href="/home/webspark" class="btn btn-sm btn-outline-primary">
-                        <i class="bi bi-box-seam-fill me-1"></i>View WebSpark NuGet Packages
-                    </a>
-                </div>
             </div>
         </div>
     </div>

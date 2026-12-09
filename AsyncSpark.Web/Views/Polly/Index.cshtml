@@ -6,18 +6,17 @@
     var apiCallLog = ViewData["ApiCallLog"] as List<string>;
 }
 
-<div class="row justify-content-center mb-5">
-    <div class="col-lg-10">
-        <div class="text-center mb-5">
-            <h1 class="display-4 fw-bold mb-3 text-primary">
-                <i class="bi bi-shield-shaded me-2"></i>Polly Resilience Demo
-            </h1>
-            <p class="lead">
-                Test timeout policies and resilience patterns with Polly
-            </p>
-        </div>
+@section Hero {
+<section class="mbs-page-header">
+    <div class="container position-relative" style="z-index: 1;">
+        <span class="mbs-kicker">Make Bold Spark &middot; Live Resilience Demo</span>
+        <h1>Polly Resilience Demo</h1>
+        <p class="lead">
+            Test timeout policies, transient-fault handling, and resilience patterns with Polly 8 in .NET 10.
+        </p>
     </div>
-</div>
+</section>
+}
 
 <div class="row g-4 justify-content-center">
     <div class="col-lg-10">

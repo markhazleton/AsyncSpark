@@ -2,18 +2,17 @@
     ViewData["Title"] = "Learn Async/Await";
 }
 
-<div class="row justify-content-center mb-4">
-    <div class="col-lg-10">
-        <div class="text-center mb-4">
-            <h1 class="display-4 fw-bold mb-3">
-                <i class="bi bi-mortarboard-fill me-2"></i>Learn Async/Await Patterns
-            </h1>
-            <p class="lead">
-                Master C# async programming through interactive examples and real-world scenarios
-            </p>
-        </div>
+@section Hero {
+<section class="mbs-page-header">
+    <div class="container position-relative" style="z-index: 1;">
+        <span class="mbs-kicker">Make Bold Spark &middot; Guided Curriculum</span>
+        <h1>Learn Async/Await Patterns</h1>
+        <p class="lead">
+            Master C# asynchronous programming through interactive examples, cancellation patterns, and real-world resilience scenarios.
+        </p>
     </div>
-</div>
+</section>
+}
 
 <!-- Learning Paths -->
 <div class="row g-4 mb-5 justify-content-center">
@@ -23,52 +22,52 @@
         </h2>
         <div class="row g-4">
             <div class="col-md-4">
-                <div class="card h-100 p-4">
-                    <div class="d-inline-block p-3 rounded-circle mb-3 bg-primary bg-opacity-10">
-                        <i class="bi bi-1-circle-fill fs-1 text-primary"></i>
+                <div class="card mbs-card-hover h-100 p-4 d-flex flex-column">
+                    <div class="mbs-icon-badge mb-3">
+                        <i class="bi bi-1-circle-fill"></i>
                     </div>
                     <h4 class="mb-3">Beginner Path</h4>
                     <p class="mb-3">New to async/await? Start here to learn the fundamentals.</p>
-                    <ul class="list-unstyled mb-4">
-                        <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Basic async/await</li>
-                        <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Timeouts & cancellation</li>
-                        <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Avoiding deadlocks</li>
+                    <ul class="list-unstyled mb-4 flex-grow-1">
+                        <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Basic async/await</li>
+                        <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Timeouts &amp; cancellation</li>
+                        <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Avoiding deadlocks</li>
                     </ul>
-                    <a href="#beginner-modules" class="btn btn-primary">
+                    <a href="#beginner-modules" class="btn btn-primary mt-auto">
                         <i class="bi bi-arrow-right-circle me-1"></i> Start Learning
                     </a>
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="card h-100 p-4">
-                    <div class="d-inline-block p-3 rounded-circle mb-3 bg-secondary bg-opacity-10">
-                        <i class="bi bi-2-circle-fill fs-1 text-secondary"></i>
+                <div class="card mbs-card-hover h-100 p-4 d-flex flex-column">
+                    <div class="mbs-icon-badge mb-3">
+                        <i class="bi bi-2-circle-fill"></i>
                     </div>
                     <h4 class="mb-3">Intermediate Path</h4>
                     <p class="mb-3">Understand concurrency and resilience patterns.</p>
-                    <ul class="list-unstyled mb-4">
-                        <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Parallel execution</li>
-                        <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Polly retry policies</li>
-                        <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Resource throttling</li>
+                    <ul class="list-unstyled mb-4 flex-grow-1">
+                        <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Parallel execution</li>
+                        <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Polly retry policies</li>
+                        <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Resource throttling</li>
                     </ul>
-                    <a href="#intermediate-modules" class="btn btn-secondary">
+                    <a href="#intermediate-modules" class="btn btn-outline-primary mt-auto">
                         <i class="bi bi-arrow-right-circle me-1"></i> Continue Learning
                     </a>
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="card h-100 p-4">
-                    <div class="d-inline-block p-3 rounded-circle mb-3 bg-danger bg-opacity-10">
-                        <i class="bi bi-3-circle-fill fs-1 text-danger"></i>
+                <div class="card mbs-card-hover h-100 p-4 d-flex flex-column">
+                    <div class="mbs-icon-badge mb-3">
+                        <i class="bi bi-3-circle-fill"></i>
                     </div>
                     <h4 class="mb-3">Advanced Path</h4>
                     <p class="mb-3">Deep dive into production-ready patterns.</p>
-                    <ul class="list-unstyled mb-4">
-                        <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Decorator pattern</li>
-                        <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Complex scenarios</li>
-                        <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Performance tuning</li>
+                    <ul class="list-unstyled mb-4 flex-grow-1">
+                        <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Decorator pattern</li>
+                        <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Complex scenarios</li>
+                        <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Performance tuning</li>
                     </ul>
-                    <a href="#advanced-modules" class="btn btn-danger">
+                    <a href="#advanced-modules" class="btn btn-dark mt-auto">
                         <i class="bi bi-arrow-right-circle me-1"></i> Master It
                     </a>
                 </div>

@@ -2,46 +2,40 @@
     ViewData["Title"] = "WebSpark NuGet Packages";
 }
 
-<div class="row justify-content-center mb-4">
-    <div class="col-lg-10">
-        <div class="text-center mb-4">
-            <p class="text-body-secondary small mb-2">
-                <a href="https://makeboldspark.com" target="_blank" rel="noopener" class="link-secondary">Make Bold Spark</a>
-                &mdash; by <a href="https://markhazleton.com" target="_blank" rel="noopener" class="link-secondary">Mark Hazleton</a>,
-                <a href="https://makeboldsolutions.com" target="_blank" rel="noopener" class="link-secondary">Make Bold Solutions</a>
-            </p>
-            <h1 class="display-4 fw-bold mb-3">
-                <i class="bi bi-box-seam-fill me-2"></i>WebSpark NuGet Packages
-            </h1>
-            <p class="lead">
-                Production-ready ASP.NET Core libraries authored by <a href="https://markhazleton.com" target="_blank" rel="noopener">Mark Hazleton</a>
-                that power AsyncSpark &mdash; saving you from writing boilerplate so you can focus on your application logic.
-            </p>
-        </div>
+@section Hero {
+<section class="mbs-page-header">
+    <div class="container position-relative" style="z-index: 1;">
+        <span class="mbs-kicker">Make Bold Spark &middot; NuGet Ecosystem</span>
+        <h1>WebSpark NuGet Packages</h1>
+        <p class="lead">
+            Production-ready ASP.NET Core libraries authored by <a href="https://markhazleton.com" target="_blank" rel="noopener" class="text-white text-decoration-underline">Mark Hazleton</a>
+            that power AsyncSpark &mdash; saving you from writing boilerplate so you can focus on your application logic.
+        </p>
     </div>
-</div>
+</section>
+}
 
 <!-- Package Overview Cards -->
 <div class="row g-4 mb-5 justify-content-center">
     <div class="col-lg-11">
         <div class="row g-4">
             <div class="col-md-4">
-                <div class="card h-100 shadow-sm border-primary">
-                    <div class="card-header bg-primary text-white">
-                        <h4 class="mb-0">
-                            <i class="bi bi-palette-fill me-2"></i>WebSpark.Bootswatch
+                <div class="card mbs-card-hover h-100">
+                    <div class="card-header bg-primary text-white py-3 d-flex align-items-center" style="min-height: 4.5rem;">
+                        <h4 class="mb-0 h6 fw-bold">
+                            <i class="bi bi-palette-fill me-2"></i>WebSpark.<wbr>Bootswatch
                         </h4>
                     </div>
                     <div class="card-body d-flex flex-column">
-                        <span class="badge bg-primary mb-3">v1.34.0</span>
+                        <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle align-self-start mb-3">v1.34.0</span>
                         <p>A drop-in ASP.NET Core library that gives your application a <strong>full theme switcher</strong> powered by Bootswatch themes. Users can switch between 25+ professionally designed Bootstrap themes in real time.</p>
                         <h6 class="mt-3 mb-2">What it provides:</h6>
-                        <ul class="list-unstyled flex-grow-1">
-                            <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Tag Helper for theme switcher UI</li>
-                            <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Theme stylesheet caching &amp; serving</li>
-                            <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Light/dark color mode support</li>
-                            <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Cookie-based user preference persistence</li>
-                            <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Middleware for static asset serving</li>
+                        <ul class="list-unstyled flex-grow-1 small">
+                            <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Tag Helper for theme switcher UI</li>
+                            <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Theme stylesheet caching &amp; serving</li>
+                            <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Light/dark color mode support</li>
+                            <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Cookie-based user preference persistence</li>
+                            <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Middleware for static asset serving</li>
                         </ul>
                         <a href="https://www.nuget.org/packages/WebSpark.Bootswatch" class="btn btn-outline-primary mt-auto" target="_blank" rel="noopener">
                             <i class="bi bi-box-arrow-up-right me-1"></i>View on NuGet
@@ -50,48 +44,53 @@
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="card h-100 shadow-sm border-secondary">
-                    <div class="card-header bg-secondary text-white">
-                        <h4 class="mb-0">
-                            <i class="bi bi-globe2 me-2"></i>WebSpark.HttpClientUtility
+                <div class="card mbs-card-hover h-100">
+                    <div class="card-header bg-dark text-white py-3 d-flex align-items-center" style="min-height: 4.5rem;">
+                        <h4 class="mb-0 h6 fw-bold">
+                            <i class="bi bi-globe2 me-2"></i>WebSpark.<wbr>HttpClientUtility
                         </h4>
                     </div>
                     <div class="card-body d-flex flex-column">
-                        <span class="badge bg-secondary mb-3">v2.2.0</span>
+                        <span class="badge bg-secondary-subtle text-body-emphasis border align-self-start mb-3">v2.5.0</span>
                         <p>A utility library built on top of <code>IHttpClientFactory</code> that provides <strong>structured HTTP client services</strong> with built-in telemetry, result tracking, and proper lifecycle management.</p>
                         <h6 class="mt-3 mb-2">What it provides:</h6>
-                        <ul class="list-unstyled flex-grow-1">
-                            <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>One-line DI registration</li>
-                            <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Proper HttpClient lifecycle via factory</li>
-                            <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Structured result objects with timing</li>
-                            <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Ready-made telemetry decorators</li>
-                            <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Foundation for Bootswatch theme fetching</li>
+                        <ul class="list-unstyled flex-grow-1 small">
+                            <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>One-line DI registration</li>
+                            <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Proper HttpClient lifecycle via factory</li>
+                            <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Structured result objects with timing</li>
+                            <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Ready-made telemetry decorators</li>
+                            <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Foundation for Bootswatch theme fetching</li>
                         </ul>
-                        <a href="https://www.nuget.org/packages/WebSpark.HttpClientUtility" class="btn btn-outline-secondary mt-auto" target="_blank" rel="noopener">
-                            <i class="bi bi-box-arrow-up-right me-1"></i>View on NuGet
-                        </a>
+                        <div class="d-flex flex-wrap gap-2 mt-auto">
+                            <a href="https://httpclientutility.makeboldspark.com" class="btn btn-primary btn-sm" target="_blank" rel="noopener">
+                                Docs Site <i class="bi bi-arrow-up-right ms-1"></i>
+                            </a>
+                            <a href="https://www.nuget.org/packages/WebSpark.HttpClientUtility" class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener">
+                                View on NuGet
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>
             <div class="col-md-4">
-                <div class="card h-100 shadow-sm border-success">
-                    <div class="card-header bg-success text-white">
-                        <h4 class="mb-0">
-                            <i class="bi bi-diagram-3-fill me-2"></i>WebSpark.HttpClientUtility.Crawler
+                <div class="card mbs-card-hover h-100">
+                    <div class="card-header bg-dark text-white py-3 d-flex align-items-center" style="min-height: 4.5rem;">
+                        <h4 class="mb-0 h6 fw-bold">
+                            <i class="bi bi-diagram-3-fill me-2"></i>WebSpark.<wbr>HttpClientUtility.<wbr>Crawler
                         </h4>
                     </div>
                     <div class="card-body d-flex flex-column">
-                        <span class="badge bg-success mb-3">NuGet</span>
+                        <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle align-self-start mb-3">NuGet</span>
                         <p>A <strong>website crawler utility</strong> built on top of <code>WebSpark.HttpClientUtility</code>. Recursively crawls sites, collects structured page data, and respects async best practices throughout.</p>
                         <h6 class="mt-3 mb-2">What it provides:</h6>
-                        <ul class="list-unstyled flex-grow-1">
-                            <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Async-first recursive site crawling</li>
-                            <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Structured page result collection</li>
-                            <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Built on <code>IHttpClientFactory</code> lifecycle</li>
-                            <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Cancellation token support</li>
-                            <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>Extends HttpClientUtility patterns</li>
+                        <ul class="list-unstyled flex-grow-1 small">
+                            <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Async-first recursive site crawling</li>
+                            <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Structured page result collection</li>
+                            <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Built on <code>IHttpClientFactory</code> lifecycle</li>
+                            <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Cancellation token support</li>
+                            <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Extends HttpClientUtility patterns</li>
                         </ul>
-                        <a href="https://www.nuget.org/packages/WebSpark.HttpClientUtility.Crawler" class="btn btn-outline-success mt-auto" target="_blank" rel="noopener">
+                        <a href="https://www.nuget.org/packages/WebSpark.HttpClientUtility.Crawler" class="btn btn-outline-primary mt-auto" target="_blank" rel="noopener">
                             <i class="bi bi-box-arrow-up-right me-1"></i>View on NuGet
                         </a>
                     </div>

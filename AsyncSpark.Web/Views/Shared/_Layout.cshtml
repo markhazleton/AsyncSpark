@@ -1,4 +1,4 @@
-﻿@using AsyncSpark.Web.Models;
+@using AsyncSpark.Web.Models;
 @using System.Reflection;
 @using WebSpark.Bootswatch.Services
 @using WebSpark.Bootswatch.Helpers
@@ -7,6 +7,12 @@
 @{
     var currentYear = DateTime.Now.Year.ToString();
     var status = new ApplicationStatus(Assembly.GetExecutingAssembly());
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    bool IsActive(string controller, string? action = null) =>
+        string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase) &&
+        (action == null || string.Equals(currentAction, action, StringComparison.OrdinalIgnoreCase));
+    bool isDemosActive = IsActive("Polly") || IsActive("OpenWeather") || IsActive("BulkCalls");
 }
 <!DOCTYPE html>
 <html lang="en" data-bs-theme="@(BootswatchThemeHelper.GetCurrentColorMode(Context))">
@@ -15,9 +21,14 @@
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="AsyncSpark.Web - A showcase of async programming features">
-    <meta name="author" content="Mark Hazleton">
-    <title>@ViewData["Title"] - AsyncSpark.Web</title>
+    <meta name="description" content="AsyncSpark — Make Bold Spark .NET 10 reference implementation for async/await, Polly resilience, and WebSpark libraries.">
+    <meta name="author" content="Mark Hazleton, Make Bold Solutions">
+    <title>@ViewData["Title"] - AsyncSpark · Make Bold Spark</title>
+
+    <!-- Make Bold Spark Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 
     @{
         var defaultTheme = ViewContext.HttpContext.RequestServices
@@ -34,7 +45,7 @@
         integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+"
         crossorigin="anonymous">
 
-    <!-- Custom CSS - minimal essential styles only -->
+    <!-- Make Bold Spark Bootstrap Theme & Site CSS -->
     <link rel="stylesheet" href="~/css/site.min.css" asp-append-version="true" />
 
     @RenderSection("HeadScripts", required: false)
@@ -50,58 +61,68 @@
 </head>
 
 <body>
-<!-- Standard Bootstrap 5 Navbar -->
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
+<!-- Make Bold Spark Bootstrap 5 Navbar -->
+<nav class="navbar navbar-expand-lg fixed-top mbs-navbar">
     <div class="container">
-        <a class="navbar-brand" href="/">
-            <i class="bi bi-lightning-charge-fill me-2"></i>AsyncSpark
+        <a class="navbar-brand mbs-brand" href="/" aria-label="AsyncSpark — Make Bold Spark home">
+            <svg class="mbs-brand-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 412 208" fill="none" aria-hidden="true">
+                <path fill="#982407" d="M287.64,207.95H0L236.35,24.05l51.3,183.9Z"></path>
+                <path fill="currentColor" d="M412,207.95H103.29L368.03,0l43.97,207.95Z"></path>
+            </svg>
+            <span class="mbs-brand-text">
+                <span class="mbs-brand-name">AsyncSpark</span>
+                <span class="mbs-brand-sub">Make Bold Spark</span>
+            </span>
         </a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
             aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="navbarNav">
-            <ul class="navbar-nav ms-auto">
+            <ul class="navbar-nav mx-auto align-items-lg-center gap-lg-1">
                 <li class="nav-item">
-                    <a class="nav-link" href="/home/learn">
-                        <i class="bi bi-mortarboard-fill me-1"></i>Learn
-                    </a>
+                    <a class="nav-link @(IsActive("Home", "Index") ? "active" : "")" href="/">Home</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link @(IsActive("Home", "Learn") ? "active" : "")" href="/home/learn">Learn</a>
                 </li>
                 <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle" href="#" id="demosDropdown" role="button"
+                    <a class="nav-link dropdown-toggle @(isDemosActive ? "active" : "")" href="#" id="demosDropdown" role="button"
                         data-bs-toggle="dropdown" aria-expanded="false">
-                        <i class="bi bi-stars me-1"></i>Demos
+                        Demos
                     </a>
                     <ul class="dropdown-menu" aria-labelledby="demosDropdown">
                         <li><a class="dropdown-item" href="/polly">
-                            <i class="bi bi-shield-shaded me-2"></i>Polly Resilience
+                            <i class="bi bi-shield-shaded me-2 text-primary"></i>Polly Resilience
                         </a></li>
                         <li><a class="dropdown-item" href="/openweather">
-                            <i class="bi bi-cloud-sun me-2"></i>Weather API
+                            <i class="bi bi-cloud-sun me-2 text-primary"></i>Weather API
                         </a></li>
                         <li><a class="dropdown-item" href="/bulkcalls">
-                            <i class="bi bi-collection me-2"></i>Bulk Calls
+                            <i class="bi bi-collection me-2 text-primary"></i>Bulk Calls
                         </a></li>
                     </ul>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="/scalar/v1">
-                        <i class="bi bi-braces me-1"></i>API Docs
-                    </a>
+                    <a class="nav-link @(IsActive("Home", "WebSpark") ? "active" : "")" href="/home/webspark">WebSpark</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="/home/webspark">
-                        <i class="bi bi-box-seam-fill me-1"></i>WebSpark
-                    </a>
+                    <a class="nav-link @(IsActive("Home", "ThemeDemo") ? "active" : "")" href="/home/themedemo">Themes</a>
                 </li>
-                <!-- WebSpark.Bootswatch Theme Switcher Tag Helper -->
-                <bootswatch-theme-switcher />
             </ul>
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-3 mt-lg-0">
+                <bootswatch-theme-switcher />
+                <a class="btn btn-primary btn-sm px-3 py-2" href="/scalar/v1">
+                    <i class="bi bi-braces me-1"></i>API Docs
+                </a>
+            </div>
         </div>
     </div>
 </nav>
 
-<main class="container py-4">
+@RenderSection("Hero", required: false)
+
+<main class="container py-5">
     @RenderBody()
 </main>
 
@@ -119,7 +140,6 @@
     <!-- Display TempData messages as toast notifications -->
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            // Process TempData messages
             @if (TempData["BulkCallSuccess"] != null)
             {
                 <text>
