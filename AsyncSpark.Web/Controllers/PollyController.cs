@@ -78,6 +78,7 @@ namespace AsyncSpark.Web.Controllers
             var context = new Context { { RetryCountKey, 0 }, { "ResultsList", new List<string>() } };
             var mockResults = new MockResults { LoopCount = loopCount, MaxTimeMS = maxTimeMs };
             HttpResponseMessage response = new(HttpStatusCode.InternalServerError);
+            var isSuccess = false;
 
             // Use a configured loopback base URL to avoid routing through external proxies (e.g. Cloudflare).
             // In production this is "http://localhost"; in Development it falls back to the request's own host.
@@ -108,7 +109,7 @@ namespace AsyncSpark.Web.Controllers
                         (int)httpResponse.StatusCode, httpResponse.ReasonPhrase,
                         httpResponse.Content.Headers.ContentType, responseBody);
 
-                    var statusClass = httpResponse.IsSuccessStatusCode ? "text-success" : "text-danger";
+                    var statusClass = httpResponse.IsSuccessStatusCode ? "polly-log-success" : "polly-log-failure";
                     apiCallLog.Add($"← <span class='{statusClass}'><strong>{(int)httpResponse.StatusCode} {System.Web.HttpUtility.HtmlEncode(httpResponse.ReasonPhrase)}</strong></span> <code>{System.Web.HttpUtility.HtmlEncode(responseBody[..Math.Min(responseBody.Length, 500)])}</code>");
 
                     // Re-wrap so downstream ReadFromJsonAsync still works
@@ -122,6 +123,8 @@ namespace AsyncSpark.Web.Controllers
                 if (response.IsSuccessStatusCode)
                 {
                     mockResults = await response.Content.ReadFromJsonAsync<MockResults>() ?? mockResults;
+                    // The remote API reports handled work failures as 200 with a "-1" result.
+                    isSuccess = mockResults.ResultValue != "-1";
                 }
                 else
                 {
@@ -160,6 +163,7 @@ namespace AsyncSpark.Web.Controllers
             }
 
             ViewData["ApiCallLog"] = apiCallLog;
+            ViewData["IsSuccess"] = isSuccess;
 
             return View("Index", mockResults);
         }
