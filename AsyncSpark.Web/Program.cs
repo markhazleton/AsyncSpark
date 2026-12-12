@@ -59,7 +59,7 @@ builder.Services.AddHealthChecks()
     .AddCheck("Memory Cache", () => HealthCheckResult.Healthy("Memory cache is configured"));
 
 builder.Services.TryAddSingleton<IMemoryCacheManager, MemoryCacheManager>();
-builder.Services.AddCustomScalar();
+builder.Services.AddApiDocumentation();
 builder.Services.AddMarkdown();
 builder.Services.AddSession(options =>
 {
@@ -152,8 +152,8 @@ app.UseSession();
 app.MapGet("/", () => Results.Redirect("/Home/Index", permanent: false))
    .ExcludeFromDescription();
 
-// Add Scalar API documentation
-app.UseCustomScalar();
+// OpenAPI document and interactive API tester
+app.UseApiDocumentation();
 
 // Map all controllers — attribute-routed API controllers and convention-routed MVC controllers
 app.MapControllers();

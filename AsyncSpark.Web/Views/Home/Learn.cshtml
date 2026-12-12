@@ -110,7 +110,7 @@
                                             <i class="bi bi-x-circle text-danger me-2"></i>Without Timeout (Anti-pattern)
                                         </h6>
                                         <p class="card-text small">See how a call without timeout protection could hang indefinitely.</p>
-                                        <a href="/scalar/v1#tag/1.-Async-Basics/GET/api/weather/slow" class="btn btn-sm btn-outline-danger">
+                                        <a href="/api-test-spark/host-api" title="Opens the API tester. Select GET /api/weather/slow." class="btn btn-sm btn-outline-danger">
                                             Try API: /weather/slow
                                         </a>
                                     </div>
@@ -123,7 +123,7 @@
                                             <i class="bi bi-check-circle text-success me-2"></i>With Timeout (Best Practice)
                                         </h6>
                                         <p class="card-text small">Learn how timeout protection prevents hanging operations.</p>
-                                        <a href="/scalar/v1#tag/1.-Async-Basics/GET/api/weather/with-timeout" class="btn btn-sm btn-outline-success">
+                                        <a href="/api-test-spark/host-api" title="Opens the API tester. Select GET /api/weather/with-timeout." class="btn btn-sm btn-outline-success">
                                             Try API: /weather/with-timeout
                                         </a>
                                     </div>
@@ -165,8 +165,8 @@
                                             <i class="bi bi-x-circle me-2"></i>No Cancellation
                                         </h6>
                                         <p class="card-text small">Operation continues even if you cancel the request.</p>
-                                        <a href="/scalar/v1#tag/2.-Cancellation-Patterns/GET/api/cancellation/no-cancellation" class="btn btn-sm btn-outline-danger">
-                                            Try It
+                                        <a href="/api-test-spark/host-api" title="Opens the API tester. Select GET /api/cancellation/no-cancellation." class="btn btn-sm btn-outline-danger">
+                                            Try no-cancellation
                                         </a>
                                     </div>
                                 </div>
@@ -178,8 +178,8 @@
                                             <i class="bi bi-check-circle me-2"></i>With Token
                                         </h6>
                                         <p class="card-text small">Operation stops immediately when cancelled.</p>
-                                        <a href="/scalar/v1#tag/2.-Cancellation-Patterns/GET/api/cancellation/with-token" class="btn btn-sm btn-outline-success">
-                                            Try It
+                                        <a href="/api-test-spark/host-api" title="Opens the API tester. Select GET /api/cancellation/with-token." class="btn btn-sm btn-outline-success">
+                                            Try with-token
                                         </a>
                                     </div>
                                 </div>
@@ -191,8 +191,8 @@
                                             <i class="bi bi-layers me-2"></i>With Cleanup
                                         </h6>
                                         <p class="card-text small">Shows resource cleanup during cancellation.</p>
-                                        <a href="/scalar/v1#tag/2.-Cancellation-Patterns/GET/api/cancellation/with-cleanup" class="btn btn-sm btn-outline-primary">
-                                            Try It
+                                        <a href="/api-test-spark/host-api" title="Opens the API tester. Select GET /api/cancellation/with-cleanup." class="btn btn-sm btn-outline-primary">
+                                            Try with-cleanup
                                         </a>
                                     </div>
                                 </div>
@@ -225,7 +225,7 @@
                         </div>
 
                         <h5 class="mt-4 mb-3">See the Performance Difference:</h5>
-                        <a href="/scalar/v1#tag/3.-Concurrency-&-Parallelism/GET/api/concurrency/comparison" class="btn btn-primary mb-3">
+                        <a href="/api-test-spark/host-api" title="Opens the API tester. Select GET /api/concurrency/comparison." class="btn btn-primary mb-3">
                             <i class="bi bi-speedometer2 me-2"></i>Run Performance Comparison
                         </a>
 
@@ -312,7 +312,7 @@
                             <li class="mb-2"><i class="bi bi-cpu me-2 text-primary"></i>CPU/memory intensive operations</li>
                         </ul>
 
-                        <a href="/scalar/v1#tag/3.-Concurrency-&-Parallelism/GET/api/concurrency/throttled" class="btn btn-primary mt-3">
+                        <a href="/api-test-spark/host-api" title="Opens the API tester. Select GET /api/concurrency/throttled." class="btn btn-primary mt-3">
                             <i class="bi bi-speedometer2 me-2"></i>Try Throttled Execution
                         </a>
 
@@ -390,7 +390,8 @@
                 <i class="bi bi-braces me-2"></i>Interactive API Documentation
             </h2>
             <p class="lead mb-4">
-                All learning modules have corresponding API endpoints you can try directly through our interactive Scalar documentation.
+                All learning modules have corresponding API endpoints you can try directly through our interactive API tester.
+                The "Try" buttons above open it; type the endpoint's name in the filter box to find it.
             </p>
             <div class="row g-3">
                 <div class="col-md-6">
@@ -404,8 +405,8 @@
                     </ul>
                 </div>
                 <div class="col-md-6 text-end">
-                    <a href="/scalar/v1" class="btn btn-lg btn-primary">
-                        <i class="bi bi-braces me-2"></i>Open API Documentation
+                    <a href="/api-test-spark/host-api" class="btn btn-lg btn-primary">
+                        <i class="bi bi-braces me-2"></i>Open API Tester
                     </a>
                     <p class="text-body-secondary mt-3 small">
                         Each endpoint includes its parameters, response codes, a test form, and a curl command

@@ -95,7 +95,7 @@ Manual deployment and rollback are operator actions:
 4. Start the application using the existing IIS or service configuration. For a direct loopback
    smoke check from the extracted directory, run `dotnet AsyncSpark.Web.dll --urls http://127.0.0.1:5000`.
    Keep public HTTPS and reverse-proxy/process supervision in the VM's hosting configuration.
-5. Verify `/health`, `/Home/Index`, and `/scalar/v1` through the intended public HTTPS endpoint.
+5. Verify `/health`, `/Home/Index`, and `/api-test-spark/` through the intended public HTTPS endpoint.
    Record the deployed commit/artifact checksum and observed results. If checks fail, stop the
    service, switch back to the retained release/configuration, restart, and recheck health.
 

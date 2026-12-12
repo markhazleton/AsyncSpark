@@ -6,7 +6,7 @@ namespace AsyncSpark.Web.Controllers.Api;
 [ApiController]
 [Route("api/remote")]
 [Consumes("application/json")]
-[Tags("4. Resilience & Timeouts")]
+[Tags("4. Resilience & Timeouts: Remote")]
 public class RemoteController : BaseApiController
 {
     private readonly ILogger<RemoteController> _logger;

@@ -640,6 +640,25 @@
             <param name="cancellationToken">Stops attempts and backoff when the browser disconnects.</param>
             <returns>Returns the result of the operation.</returns>
         </member>
+        <member name="T:AsyncSpark.Web.Extensions.ApiDocumentationExtensions">
+            <summary>
+            Generates the OpenAPI document and serves ApiTestSpark, the interactive API tester that reads it.
+            </summary>
+        </member>
+        <member name="M:AsyncSpark.Web.Extensions.ApiDocumentationExtensions.AddApiDocumentation(Microsoft.Extensions.DependencyInjection.IServiceCollection)">
+            <summary>
+            Adds OpenAPI document generation.
+            </summary>
+            <param name="services">The application services.</param>
+            <returns>The same collection for chaining.</returns>
+        </member>
+        <member name="M:AsyncSpark.Web.Extensions.ApiDocumentationExtensions.UseApiDocumentation(Microsoft.AspNetCore.Builder.WebApplication)">
+            <summary>
+            Maps the OpenAPI document and the ApiTestSpark UI at <c>/api-test-spark/</c>.
+            </summary>
+            <param name="app">The web application.</param>
+            <returns>The same application for chaining.</returns>
+        </member>
         <member name="T:AsyncSpark.Web.Extensions.ConfigurationExtensions">
             <summary>
             ConfigurationExtensions
@@ -680,25 +699,6 @@
             <param name="configKey"></param>
             <param name="defaultValue"></param>
             <returns></returns>
-        </member>
-        <member name="T:AsyncSpark.Web.Extensions.CustomScalarExtensions">
-            <summary>
-            Custom OpenAPI configuration using built-in .NET OpenAPI + Scalar UI
-            </summary>
-        </member>
-        <member name="M:AsyncSpark.Web.Extensions.CustomScalarExtensions.AddCustomScalar(Microsoft.Extensions.DependencyInjection.IServiceCollection)">
-            <summary>
-            Adds OpenAPI documentation generation
-            </summary>
-            <param name="services"></param>
-            <returns></returns>
-        </member>
-        <member name="M:AsyncSpark.Web.Extensions.CustomScalarExtensions.UseCustomScalar(Microsoft.AspNetCore.Builder.WebApplication)">
-            <summary>
-            Configures the application to use OpenAPI and Scalar UI
-            </summary>
-            <param name="app">The web application</param>
-            <returns>The web application with Scalar configured</returns>
         </member>
         <member name="T:AsyncSpark.Web.Extensions.HttpContextExtensions">
             <summary>

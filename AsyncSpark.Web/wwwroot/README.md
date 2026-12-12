@@ -8,21 +8,21 @@ Part of [Make Bold Spark](https://makeboldspark.com) — built by [Mark Hazleton
 
 ## Features
 
-- **Beautiful API Documentation** - Powered by [Scalar](https://github.com/scalar/scalar)
+- **Interactive API Tester** - Powered by [ApiTestSpark](https://www.nuget.org/packages/ApiTestSpark)
 - **Async/Await Patterns** - Real-world examples of asynchronous programming
 - **Polly Resilience** - Retries, timeouts, and circuit breakers with Polly 8
 - **Weather API Integration** - Live OpenWeatherMap data
 - **Clean Architecture** - Decorator pattern and dependency injection
 
-## API Documentation with Scalar
+## API Documentation with ApiTestSpark
 
 Explore and test the API at:
 
-- **Scalar UI**: `/scalar/v1`
+- **API Tester**: `/api-test-spark/`
 - **OpenAPI Spec**: `/openapi/v1.json`
-- **Live Demo**: [https://async.makeboldspark.com/scalar/v1](https://async.makeboldspark.com/scalar/v1)
+- **Live Demo**: [https://async.makeboldspark.com/api-test-spark/](https://async.makeboldspark.com/api-test-spark/)
 
-### Why Scalar?
+### Why ApiTestSpark?
 
 - Lightweight: one package, embedded in the app, with no extra dependencies
 - A ready-to-send test form for every endpoint
@@ -34,7 +34,7 @@ Explore and test the API at:
 
 - **.NET 11** - Latest framework
 - **ASP.NET Core** - Web framework
-- **Scalar** - API documentation UI
+- **[ApiTestSpark](https://www.nuget.org/packages/ApiTestSpark)** - Embedded API tester by Mark Hazleton
 - **Microsoft.AspNetCore.OpenApi** - OpenAPI generation
 - **Polly** - Resilience patterns
 - **Bootstrap 5** - UI framework

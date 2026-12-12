@@ -10,7 +10,7 @@ title: AsyncSpark Constitution
 - C# and .NET 10: core library, weather library, console demos, and ASP.NET Core web application.
 - MSTest, Moq, and Coverlet for testing and coverage.
 - Polly and WebSpark.HttpClientUtility for HTTP resilience.
-- Scalar/OpenAPI and OpenTelemetry for API documentation and observability.
+- ApiTestSpark/OpenAPI and OpenTelemetry for API documentation and observability.
 - npm and Webpack for frontend assets; GitHub Actions for verification and publish ZIPs, with manual deployment to an Azure VM.
 - DevSpark helper tooling uses Python 3.11+ with PyYAML, PowerShell 7+, and Bash.
 
@@ -95,7 +95,7 @@ All external calls MUST use Polly resilience policies. All public APIs MUST have
 - Appropriate log levels MUST be used (Trace, Debug, Information, Warning, Error, Critical)
 - Sensitive data (passwords, tokens, PII) MUST NOT be logged
 
-**Rationale**: Transient failures are common in distributed systems; Polly provides battle-tested resilience patterns. XML documentation powers IntelliSense and API documentation tools like Scalar, improving developer experience. Structured logging enables better log aggregation, searching, and analysis in production environments.
+**Rationale**: Transient failures are common in distributed systems; Polly provides battle-tested resilience patterns. XML documentation powers IntelliSense and API documentation tools like ApiTestSpark, improving developer experience. Structured logging enables better log aggregation, searching, and analysis in production environments.
 
 ## Security & Observability Standards
 
@@ -110,7 +110,7 @@ All external calls MUST use Polly resilience policies. All public APIs MUST have
 - Health check endpoints MUST be implemented at `/health` for monitoring
 - Application status endpoints SHOULD be available at `/status` for operational visibility
 - All long-running operations SHOULD be instrumented with timing metrics (Stopwatch)
-- API documentation MUST be available via Scalar at `/scalar/v1`
+- API documentation MUST be available via ApiTestSpark at `/api-test-spark/`
 - OpenAPI specification MUST be generated and available at `/openapi/v1.json`
 
 **Code Formatting (MANDATORY):**
@@ -183,4 +183,4 @@ This constitution supersedes all other development practices and guidelines. Cha
 - Use DevSpark templates under .devspark/templates/ (spec, plan, tasks) for feature development workflows
 - Run `/devspark-site-audit` periodically to validate codebase compliance with principles
 
-**Version**: 2.0.0 | **Ratified**: 2026-02-09 | **Last Amended**: 2026-12-09
+**Version**: 2.1.0 | **Ratified**: 2026-02-09 | **Last Amended**: 2026-12-12

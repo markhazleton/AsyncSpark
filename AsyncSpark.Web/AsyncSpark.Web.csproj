@@ -22,12 +22,11 @@
     <Content Include="favicon.ico" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="ApiTestSpark" Version="3.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="11.1.0" />
     <PackageReference Include="OpenTelemetry.Api" Version="1.21.0" />
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
-    <PackageReference Include="Polly" Version="8.9.1" />
-    <PackageReference Include="Scalar.AspNetCore" Version="3.4.4" />
     <PackageReference Include="WebSpark.Bootswatch" Version="2.5.1" />
     <PackageReference Include="WebSpark.HttpClientUtility" Version="3.0.0" />
     <PackageReference Include="Westwind.AspNetCore.Markdown" Version="3.41.0" />

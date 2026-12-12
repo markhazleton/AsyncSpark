@@ -15,7 +15,7 @@ This guide helps you navigate the AsyncSpark API documentation to learn async/aw
 
 ## 📚 API Organization by Learning Concept
 
-The API endpoints are organized into **tags** in Scalar that represent progressive async/await concepts. Work through them in order for the best learning experience.
+The API endpoints are organized into **tags** in ApiTestSpark that represent progressive async/await concepts. Work through them in order for the best learning experience.
 
 ### 1️⃣ Async Basics (`/api/weather/*`)
 
@@ -239,8 +239,8 @@ See the [main README](../../README.md#articles--resources) for curated articles 
    dotnet run --project AsyncSpark.Web
    ```
 
-2. **Open Scalar documentation:**
-   - Navigate to `https://localhost:5001/scalar/v1`
+2. **Open the API tester:**
+   - Navigate to `https://localhost:5001/api-test-spark/host-api`
    - Browse endpoints organized by learning concept tags
 
 3. **Try an endpoint:**

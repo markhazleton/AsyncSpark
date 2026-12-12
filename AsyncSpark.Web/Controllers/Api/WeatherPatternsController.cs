@@ -9,7 +9,7 @@ namespace AsyncSpark.Web.Controllers.Api;
 /// </remarks>
 [ApiController]
 [Route("api/weather")]
-[Tags("1. Async Basics")]
+[Tags("1. Async Basics: Weather")]
 public class WeatherPatternsController : ControllerBase
 {
     private readonly ILogger<WeatherPatternsController> _logger;

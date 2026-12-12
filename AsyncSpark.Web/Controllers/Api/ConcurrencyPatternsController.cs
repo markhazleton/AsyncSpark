@@ -5,7 +5,7 @@ namespace AsyncSpark.Web.Controllers.Api;
 /// </summary>
 [ApiController]
 [Route("api/concurrency")]
-[Tags("3. Concurrency & Parallelism")]
+[Tags("3. Concurrency & Parallelism: Concurrency")]
 public class ConcurrencyPatternsController : ControllerBase
 {
     private readonly ILogger<ConcurrencyPatternsController> _logger;

@@ -8,7 +8,7 @@ Production-ready reference implementation for async/await patterns in .NET 11 wi
 
 AsyncSpark demonstrates enterprise-grade async programming patterns with enforced quality standards, automated compliance auditing, and interactive API documentation. Built on .NET 11 with 80% code coverage enforcement in CI/CD.
 
-**Live Site**: [https://async.makeboldspark.com](https://async.makeboldspark.com) | **API Docs**: [/scalar/v1](https://async.makeboldspark.com/scalar/v1)
+**Live Site**: [https://async.makeboldspark.com](https://async.makeboldspark.com) | **API Docs**: [/api-test-spark/](https://async.makeboldspark.com/api-test-spark/)
 
 ## About
 
@@ -23,7 +23,7 @@ AsyncSpark demonstrates enterprise-grade async programming patterns with enforce
 - **Async Best Practices**: ConfigureAwait(false) in all library code, proper CancellationToken usage, no blocking calls
 - **Resilience Patterns**: Microsoft's standard HTTP resilience handler (built on Polly 8) with retry, timeouts, and circuit breakers
 - **Clean Architecture**: Dependency injection, decorator pattern, interface-based design
-- **Interactive API Documentation**: Scalar-powered API explorer with live testing
+- **Interactive API Documentation**: API tester powered by [ApiTestSpark](https://www.nuget.org/packages/ApiTestSpark)
 - **DevSpark Development Workflow**: Constitution validation, automated audits, PR reviews, feature planning
 
 ## Project Structure
@@ -131,15 +131,15 @@ AsyncSpark uses a formalized constitution to enforce coding standards and archit
 
 **Verification**: See the [verification guide](.knowledge/guides/VERIFICATION_GUIDE.md) for the current build, dependency audit, test, and coverage requirements.
 
-## API Documentation with Scalar
+## API Documentation with ApiTestSpark
 
-Interactive API documentation using Scalar v3.4.4 with OpenAPI 3.2 specification.
+[ApiTestSpark](https://www.nuget.org/packages/ApiTestSpark) 3.0.0 reads the OpenAPI 3.2 document and provides a test form for every endpoint.
 
 **Endpoints**:
 
-- Interactive Docs: `/scalar/v1`
+- API Tester: `/api-test-spark/`
 - OpenAPI Spec: `/openapi/v1.json`
-- Live Demo: [async.makeboldspark.com/scalar/v1](https://async.makeboldspark.com/scalar/v1)
+- Live Demo: [async.makeboldspark.com/api-test-spark/](https://async.makeboldspark.com/api-test-spark/)
 
 **Features**: Grouped and searchable endpoints, live request testing, response schemas, curl commands, request debug panel, markdown API doc builder
 
@@ -163,7 +163,7 @@ Interactive API documentation using Scalar v3.4.4 with OpenAPI 3.2 specification
 
 **Resilience**: Microsoft.Extensions.Http.Resilience 11.1.0 (built on Polly 8)
 
-**API Documentation**: Scalar.AspNetCore 3.4.4, Microsoft.AspNetCore.OpenApi 11.0.1
+**API Documentation**: ApiTestSpark 3.0.0, Microsoft.AspNetCore.OpenApi 11.0.1
 
 **Azure**: Azure.Identity 1.17.1 (Key Vault integration)
 
@@ -218,8 +218,8 @@ dotnet run --project AsyncSpark.Web
 
 ### Explore the Application
 
-1. **API Documentation**: Navigate to `https://localhost:5001/scalar/v1`
-2. **Test Endpoints**: Use Scalar UI to execute live API requests
+1. **API Tester**: Navigate to `https://localhost:5001/api-test-spark/`
+2. **Test Endpoints**: Open **Host API Explorer**, select an endpoint, and send a request
 3. **Health Check**: Visit `/health` for application health status
 4. **Status Page**: Visit `/status` for build version and configuration
 
@@ -311,7 +311,7 @@ Current guidance lives in `.knowledge/`, including the [API learning guide](.kno
 
 **API Documentation**:
 
-- [Scalar GitHub](https://github.com/scalar/scalar) - Modern API reference tool
+- [ApiTestSpark](https://github.com/MarkHazleton/ApiTestSpark) - Embedded API testing workbench
 - [Microsoft OpenAPI Docs](https://learn.microsoft.com/aspnet/core/fundamentals/openapi)
 
 ## License

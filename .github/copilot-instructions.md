@@ -34,7 +34,7 @@ All code generation, modifications, and refactoring MUST adhere to the following
 - Use User Secrets for local development, never commit secrets
 - Validate and sanitize all user input
 - Include health check endpoints
-- Generate OpenAPI specs and Scalar documentation
+- Generate OpenAPI specs and serve them through ApiTestSpark
 
 ## Code Review Checklist
 
