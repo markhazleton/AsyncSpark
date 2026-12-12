@@ -146,18 +146,25 @@
             API Controller demonstrating concurrency patterns and parallel execution
             </summary>
         </member>
+        <member name="F:AsyncSpark.Web.Controllers.Api.ConcurrencyPatternsController.MaxOperations">
+            <summary>Most operations, or concurrent operations, one request may ask for.</summary>
+        </member>
+        <member name="F:AsyncSpark.Web.Controllers.Api.ConcurrencyPatternsController.MaxIterations">
+            <summary>Most iterations per operation. Each one waits about 10 ms.</summary>
+        </member>
         <member name="M:AsyncSpark.Web.Controllers.Api.ConcurrencyPatternsController.#ctor(Microsoft.Extensions.Logging.ILogger{AsyncSpark.Web.Controllers.Api.ConcurrencyPatternsController})">
             <summary>
             Initializes a new instance of the ConcurrencyPatternsController
             </summary>
             <param name="logger">Logger for diagnostic output</param>
         </member>
-        <member name="M:AsyncSpark.Web.Controllers.Api.ConcurrencyPatternsController.Sequential(System.Int32,System.Int32)">
+        <member name="M:AsyncSpark.Web.Controllers.Api.ConcurrencyPatternsController.Sequential(System.Int32,System.Int32,System.Threading.CancellationToken)">
              <summary>
              Sequential execution - operations run one after another (SLOW)
              </summary>
-             <param name="operationCount">Number of operations to perform</param>
-             <param name="iterationsPerOperation">Iterations for each operation</param>
+             <param name="operationCount">Number of operations to perform (1-20)</param>
+             <param name="iterationsPerOperation">Iterations for each operation (1-100)</param>
+             <param name="cancellationToken">Stops all remaining work when the caller disconnects</param>
              <returns>Results showing sequential execution time</returns>
              <remarks>
              **Pattern**: Sequential async (anti-pattern for independent operations)
@@ -175,12 +182,13 @@
              **Try it**: Call with operationCount=5 and watch the elapsed time.
              </remarks>
         </member>
-        <member name="M:AsyncSpark.Web.Controllers.Api.ConcurrencyPatternsController.Parallel(System.Int32,System.Int32)">
+        <member name="M:AsyncSpark.Web.Controllers.Api.ConcurrencyPatternsController.Parallel(System.Int32,System.Int32,System.Threading.CancellationToken)">
              <summary>
              Parallel execution using Task.WhenAll - operations run concurrently (FAST)
              </summary>
-             <param name="operationCount">Number of operations to perform</param>
-             <param name="iterationsPerOperation">Iterations for each operation</param>
+             <param name="operationCount">Number of operations to perform (1-20)</param>
+             <param name="iterationsPerOperation">Iterations for each operation (1-100)</param>
+             <param name="cancellationToken">Stops all remaining work when the caller disconnects</param>
              <returns>Results showing parallel execution time</returns>
              <remarks>
              **Pattern**: Task.WhenAll for parallel execution
@@ -203,13 +211,14 @@
              **Compare with**: `/api/concurrency/sequential` to see the speedup.
              </remarks>
         </member>
-        <member name="M:AsyncSpark.Web.Controllers.Api.ConcurrencyPatternsController.Throttled(System.Int32,System.Int32,System.Int32)">
+        <member name="M:AsyncSpark.Web.Controllers.Api.ConcurrencyPatternsController.Throttled(System.Int32,System.Int32,System.Int32,System.Threading.CancellationToken)">
              <summary>
              Throttled parallel execution using SemaphoreSlim - controlled concurrency
              </summary>
-             <param name="operationCount">Number of operations to perform</param>
-             <param name="maxConcurrency">Maximum concurrent operations</param>
-             <param name="iterationsPerOperation">Iterations for each operation</param>
+             <param name="operationCount">Number of operations to perform (1-20)</param>
+             <param name="maxConcurrency">Maximum concurrent operations (1-20)</param>
+             <param name="iterationsPerOperation">Iterations for each operation (1-100)</param>
+             <param name="cancellationToken">Stops all remaining work when the caller disconnects</param>
              <returns>Results showing throttled execution</returns>
              <remarks>
              **Pattern**: SemaphoreSlim for throttling
@@ -233,13 +242,14 @@
              **Real-world example**: Preventing connection pool exhaustion when processing large batches.
              </remarks>
         </member>
-        <member name="M:AsyncSpark.Web.Controllers.Api.ConcurrencyPatternsController.Comparison(System.Int32,System.Int32,System.Int32)">
+        <member name="M:AsyncSpark.Web.Controllers.Api.ConcurrencyPatternsController.Comparison(System.Int32,System.Int32,System.Int32,System.Threading.CancellationToken)">
              <summary>
              Compare sequential vs parallel vs throttled execution side-by-side
              </summary>
-             <param name="operationCount">Number of operations</param>
-             <param name="maxConcurrency">Max concurrent for throttled mode</param>
-             <param name="iterationsPerOperation">Iterations per operation</param>
+             <param name="operationCount">Number of operations (1-20)</param>
+             <param name="maxConcurrency">Max concurrent for throttled mode (1-20)</param>
+             <param name="iterationsPerOperation">Iterations for each operation (1-100)</param>
+             <param name="cancellationToken">Stops all remaining work when the caller disconnects</param>
              <returns>Comparison of all three approaches</returns>
              <remarks>
              **Pattern**: Performance comparison
@@ -301,6 +311,7 @@
             
              **Returns**:
              - 200: Operation completed within timeout
+             - 400: LoopCount is outside 0-1000, or MaxTimeMS is outside 1-5000
              - 408: Operation exceeded timeout (Request Timeout)
              - 500: Other errors
             

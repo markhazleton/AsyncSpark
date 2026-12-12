@@ -95,6 +95,8 @@ Understand the performance implications of sequential vs parallel execution.
 - Parallel: `Task.WhenAll` = operations run concurrently
 - Throttled: `SemaphoreSlim` = controlled concurrency for resource limits
 - Choose based on: Are operations independent? Are there resource limits?
+- Bound the input: these endpoints accept 1-20 operations and 1-100 iterations, and return 400 otherwise
+- Pass the cancellation token to the work and to `SemaphoreSlim.WaitAsync`, so a disconnect stops everything
 
 The `/BulkCalls` demo calls only the sites listed in
 [BulkCallTargets.cs](../../AsyncSpark.Web/Models/BulkCallTargets.cs). The form sends a site name, not a
