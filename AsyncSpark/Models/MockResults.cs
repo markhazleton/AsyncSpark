@@ -1,4 +1,6 @@
 
+using System.ComponentModel.DataAnnotations;
+
 namespace AsyncSpark.Models;
 /// <summary>
 /// Mock Results
@@ -20,11 +22,13 @@ public class MockResults
     /// <summary>
     /// Loop Count (number of iterations of work to perform)
     /// </summary>
+    [Range(0, 1000)]
     public int LoopCount { get; set; }
 
     /// <summary>
     /// Max Time for completing all iterations
     /// </summary>
+    [Range(1, 5000)]
     public int MaxTimeMS { get; set; }
 
     /// <summary>

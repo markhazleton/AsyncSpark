@@ -1,203 +1,75 @@
 ---
 id: asyncspark-api-documentation
 type: authoritative-reference
-title: API Documentation with Scalar
+title: API Documentation with ApiTestSpark
 source_of_truth:
-  - AsyncSpark.Web/Extensions/CustomScalarExtensions.cs
+  - AsyncSpark.Web/Extensions/ApiDocumentationExtensions.cs
   - AsyncSpark.Web/AsyncSpark.Web.csproj
 ---
 
-# API Documentation with Scalar
+# API Documentation with ApiTestSpark
 
-AsyncSpark.Web features beautiful, modern API documentation powered by **[Scalar](https://github.com/scalar/scalar)**.
+AsyncSpark.Web generates its OpenAPI document with `Microsoft.AspNetCore.OpenApi` and serves
+[ApiTestSpark](https://www.nuget.org/packages/ApiTestSpark), a lightweight API tester that reads it.
 
-## Quick Start
+| Address | Purpose |
+|---|---|
+| `/api-test-spark/` | ApiTestSpark home |
+| `/api-test-spark/host-api` | Browse and test AsyncSpark endpoints |
+| `/api-test-spark/api-docs` | Capture live responses and export markdown |
+| `/openapi/v1.json` | OpenAPI document |
+| `/scalar/...` | Permanent redirect that keeps older links working |
 
-After running the application, access your API documentation:
+Live site: [async.makeboldspark.com/api-test-spark/](https://async.makeboldspark.com/api-test-spark/)
 
-### Interactive API Documentation
-```
-https://localhost:{port}/scalar/v1
-```
+## Test an endpoint
 
-### OpenAPI Specification
-```
-https://localhost:{port}/openapi/v1.json
-```
+1. Open `/api-test-spark/host-api`.
+2. Type part of the path, such as `with-timeout`, in the filter box, or expand a group.
+3. Select the endpoint, adjust its parameters, and send the request.
+4. Use the debug panel to see the status, duration, and curl command.
 
-### Live Demo
-Visit the live demo at: [https://async.makeboldspark.com/scalar/v1](https://async.makeboldspark.com/scalar/v1)
+ApiTestSpark 3.0.0 has no links to individual endpoints. Pages that point to a specific example link to
+the tester and name the endpoint.
 
-## Features
+## Configuration
 
-### Beautiful Modern UI
-- **Clean Design**: Modern, intuitive interface
-- **Dark/Light Mode**: Automatic theme switching
-- **Three-Panel Layout**: Navigation, content, and examples
-- **Fast & Responsive**: Optimized performance
-
-### Interactive Testing
-- **Try It Out**: Test endpoints directly in the browser
-- **Request Editor**: Customize headers, query params, and body
-- **Real-Time Responses**: See actual API responses
-- **Authentication Support**: Test secured endpoints
-
-### Code Generation
-Scalar automatically generates code examples in multiple languages:
-- **C#** (HttpClient)
-- **JavaScript** (fetch, axios)
-- **Python** (requests)
-- **cURL**
-- **PowerShell**
-- **Go**
-- **Ruby**
-- **PHP**
-- And more!
-
-### Developer Experience
-- **Advanced Search**: Quickly find endpoints
-- **Deep Linking**: Share direct links to specific endpoints
-- **Keyboard Shortcuts**: Navigate efficiently
-- **Copy-Paste Friendly**: Easy code snippet copying
-- **Mobile Responsive**: Works great on all devices
-
-## Customization
-
-The API documentation can be customized in `AsyncSpark.Web\Extensions\CustomScalarExtensions.cs`:
-
-### Change Theme
-```csharp
-options.Theme = ScalarTheme.Purple;  // Available: Default, Moon, Saturn, DeepSpace, etc.
-```
-
-### Toggle Features
-```csharp
-options.DarkMode = true;              // Force dark mode
-options.ShowSidebar = false;          // Hide sidebar
-options.DefaultHttpClient = new(
-    ScalarTarget.JavaScript, 
-    ScalarClient.Fetch
-);
-```
-
-### Custom Branding
-```csharp
-options.Title = "My API Documentation";
-options.Favicon = "/favicon.ico";
-```
-
-## Technology Stack
-
-- **Microsoft.AspNetCore.OpenApi** - Built-in .NET OpenAPI support
-- **Scalar.AspNetCore** - Modern API documentation UI
-- **.NET 10** - Latest framework features
-
-## Benefits
-
-### Official Microsoft Support
-- Part of ASP.NET Core framework
-- Long-term support guaranteed
-- Regular updates and improvements
-
-### Modern Standards
-- OpenAPI 3.0/3.1 compliant
-- Industry-standard specification
-- Wide tooling compatibility
-
-### Minimal Dependencies
-- Lightweight package
-- Fast startup time
-- Reduced complexity
-
-### Better Developer Experience
-- Superior UI compared to traditional tools
-- Multiple code language examples
-- Intuitive navigation and search
-
-## XML Documentation
-
-This project generates XML documentation automatically. All your code comments (///) appear in the API documentation.
-
-To add or update documentation:
+The setup is in `AsyncSpark.Web/Extensions/ApiDocumentationExtensions.cs`:
 
 ```csharp
-/// <summary>
-/// Gets weather data for a specific city
-/// </summary>
-/// <param name="city">The city name</param>
-/// <returns>Weather information</returns>
-[HttpGet("{city}")]
-public async Task<ActionResult<WeatherData>> GetWeather(string city)
+app.MapApiTestSpark(options =>
 {
-    // Your code here
-}
+    options.OpenApiUrl = "/openapi/v1.json";
+    options.EnableDemoIntegrations = false;
+    options.AllowAllEnvironments = true;
+});
 ```
 
-## Advanced Features
+### Production exposure
 
-### Multiple API Versions
-Support for multiple API versions with separate documentation:
-```
-/scalar/v1
-/scalar/v2
-```
+ApiTestSpark runs only in Development by default, and its documentation advises against exposing it to
+the public internet. AsyncSpark enables it everywhere because it is a public demo whose visitors are
+meant to call these endpoints. ApiTestSpark logs a warning at startup in Production; that is expected.
 
-### Custom Endpoints
-Configure custom paths for both OpenAPI spec and Scalar UI:
-```csharp
-app.MapOpenApi("/api-docs/v1.json");
-app.MapScalarApiReference("/docs/v1");
-```
+While the tester is public:
 
-### Security Schemes
-Document authentication requirements:
-- Bearer tokens
-- API keys
-- OAuth2 flows
-- Custom authentication
+- Do not enable `EnableRemoteCallProxy` or add `RemoteApiProfiles`. They let visitors send requests through this server.
+- Do not put credentials in `DefaultHeaders`. The configuration endpoint returns them to every visitor.
+- An integration test checks that no profiles or default headers are exposed and that the proxy is off.
 
-## Resources
+Apps that are not public demos should keep the Development-only default or set `RequireAuthenticatedUser`.
 
-- [Scalar Documentation](https://github.com/scalar/scalar)
-- [Scalar NuGet Package](https://www.nuget.org/packages/Scalar.AspNetCore)
-- [Microsoft OpenAPI Documentation](https://learn.microsoft.com/aspnet/core/fundamentals/openapi)
-- [OpenAPI Specification](https://swagger.io/specification/)
+## Describe endpoints
 
-## Best Practices
-
-1. **Write Good XML Comments**: Clear, concise descriptions help users
-2. **Use Meaningful Names**: Descriptive endpoint and parameter names
-3. **Include Examples**: Add example values for complex types
-4. **Document Errors**: Specify possible error responses
-5. **Keep It Updated**: Documentation should match your API
+- **Comments:** XML `<summary>`, `<param>`, and `<response>` comments appear in the tester.
+- **Groups:** use `"Group: Label"` tags, for example `[Tags("1. Async Basics: Weather")]`. Without the colon,
+  ApiTestSpark treats the last word of the tag as a separate label and shortens the group name.
+- **API description:** `document.Info.Description` supports basic markdown. HTML and links appear as plain text.
 
 ## Troubleshooting
 
-### Documentation Not Showing
-- Verify the application is running
-- Check that `/openapi/v1.json` returns valid JSON
-- Ensure `MapOpenApi()` and `MapScalarApiReference()` are called
-
-### XML Comments Not Appearing
-- Confirm `<GenerateDocumentationFile>` is set to `True` in .csproj
-- Check that XML file is generated in the output directory
-- Rebuild the project
-
-### Endpoints Missing
-- Ensure controllers have `[ApiController]` attribute
-- Verify routes are properly defined
-- Check that `AddControllers()` is called in Program.cs
-
-## What Makes Scalar Great
-
-1. **Modern Design**: Beautiful UI that developers love
-2. **Fast Performance**: Quick load times and smooth interactions
-3. **Code Examples**: Instant code generation in your language
-4. **Great UX**: Intuitive navigation and powerful search
-5. **Active Development**: Regular updates and new features
-
----
-
-**Built with .NET 10 | Powered by Scalar**
+- **No endpoints:** confirm that `/openapi/v1.json` returns JSON and that `OpenApiUrl` matches it.
+- **404 at `/api-test-spark/`:** check `AllowAllEnvironments` or `Environments`.
+- **Missing descriptions:** confirm `GenerateDocumentationFile` is `True` and rebuild.
 
 See the [API learning guide](API_LEARNING_GUIDE.md) for endpoint walkthroughs.

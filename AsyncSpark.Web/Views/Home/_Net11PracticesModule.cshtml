@@ -1,0 +1,102 @@
+<p class="lead mb-3">What to adopt now, what to leave alone, and which standards support the advice.</p>
+<p class="small text-body-secondary">Reviewed December 12, 2026.</p>
+
+<h5 class="mt-4 mb-3">Choose a supported version</h5>
+<div class="table-responsive">
+    <table class="table table-sm align-middle">
+        <thead><tr><th scope="col">Version</th><th scope="col">Support type</th><th scope="col">Current patch</th><th scope="col">Support ends</th></tr></thead>
+        <tbody>
+            <tr><td>.NET 11</td><td>Standard Term Support</td><td>11.0.1</td><td>November 14, 2028</td></tr>
+            <tr><td>.NET 10</td><td>Long Term Support</td><td>10.0.16</td><td>November 14, 2028</td></tr>
+        </tbody>
+    </table>
+</div>
+<p>Both December patches contain security fixes, so install them. Support for both versions ends on the same day.</p>
+
+<h5 class="mt-4 mb-3">Production checklist</h5>
+<div class="row g-3">
+    <div class="col-md-6">
+        <h6><i class="bi bi-arrow-left-right text-primary me-2"></i>Async code</h6>
+        <ul>
+            <li>Await from end to end. Avoid <code>.Result</code>, <code>.Wait()</code>, and <code>Task.Run</code> around I/O.</li>
+            <li>Accept a <code>CancellationToken</code> and pass it to every call.</li>
+            <li>Return <code>Task</code> by default. Use <code>ValueTask</code> only when measurements justify it.</li>
+            <li>Use <code>ConfigureAwait(false)</code> in general-purpose libraries. ASP.NET Core app code does not need it.</li>
+            <li>Set a limit on parallel work. <code>Parallel.ForEachAsync</code> otherwise uses the processor count, which says nothing about what a provider can handle.</li>
+        </ul>
+    </div>
+    <div class="col-md-6">
+        <h6><i class="bi bi-globe text-primary me-2"></i>HTTP calls</h6>
+        <ul>
+            <li>Use <code>IHttpClientFactory</code>, or one long-lived client with <code>PooledConnectionLifetime</code>. Do not create a client per request.</li>
+            <li>Do not keep a typed client inside a singleton.</li>
+            <li>Put per-request headers on <code>HttpRequestMessage</code>, not on shared default headers.</li>
+            <li>For large responses, use <code>ResponseHeadersRead</code> and dispose the response. <code>HttpClient.Timeout</code> then covers only the headers, so pass a token while reading the body.</li>
+            <li>Add one resilience handler, as described in Module 4.</li>
+        </ul>
+    </div>
+    <div class="col-md-6">
+        <h6><i class="bi bi-shield-lock text-primary me-2"></i>Security</h6>
+        <ul>
+            <li>If users influence a URL, check it against an allowlist and turn off automatic redirects.</li>
+            <li>Keep secrets out of logs. The HTTP client factory hides header values and query strings by default, but your own log messages may not.</li>
+            <li>Before following a "next page" link, confirm its host before sending credentials.</li>
+            <li>Run <code>dotnet list package --vulnerable --include-transitive</code> in your build.</li>
+        </ul>
+    </div>
+    <div class="col-md-6">
+        <h6><i class="bi bi-graph-up text-primary me-2"></i>Operations</h6>
+        <ul>
+            <li>Export the built-in <code>http.client.*</code> metrics and Polly's telemetry with OpenTelemetry.</li>
+            <li>Watch retry volume as well as errors. Successful retries can hide a struggling provider.</li>
+            <li>Remember that circuit breakers and limits are per process. Ten instances can send ten times the limit.</li>
+            <li>Test timeouts, cancellation, and provider outages, not only success.</li>
+        </ul>
+    </div>
+</div>
+
+<h5 class="mt-4 mb-3">What changed in .NET 11</h5>
+<div class="table-responsive">
+    <table class="table table-sm align-middle">
+        <thead><tr><th scope="col">Change</th><th scope="col">Recommendation</th></tr></thead>
+        <tbody>
+            <tr>
+                <td><strong>Runtime Async</strong></td>
+                <td>Still a preview for applications, even though .NET 11 is released. Keep writing normal <code>async</code>/<code>await</code>. Try <code>&lt;Features&gt;runtime-async=on&lt;/Features&gt;</code> in a benchmark, not as a production default.</td>
+            </tr>
+            <tr>
+                <td><strong>Background service failures</strong></td>
+                <td><code>RunAsync</code> and <code>StopAsync</code> now throw when a failed <code>BackgroundService</code> stops the host. Check restart rules and exit-code handling.</td>
+            </tr>
+            <tr>
+                <td><strong>Compressed request content</strong></td>
+                <td>New GZip, Brotli, and Zstandard content types reduce upload size. Use them only with a server that accepts them.</td>
+            </tr>
+            <tr>
+                <td><strong>Connection controls</strong></td>
+                <td><code>ShouldEvictConnection</code> and <code>InitialHttp2MaxConcurrentStreams</code> solve specific problems. Most apps should keep the defaults.</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<h5 class="mt-4 mb-3">Standards behind this advice</h5>
+<ul>
+    <li><strong>RFC 9110 (HTTP):</strong> clients should not automatically repeat a non-idempotent request unless they know that doing so is safe. It also defines <code>Retry-After</code>.</li>
+    <li><strong>OWASP:</strong> validate outbound destinations with allowlists and disable redirects to prevent server-side request forgery.</li>
+    <li><strong>OpenTelemetry:</strong> shared metric names let any compatible monitoring tool read your HTTP data.</li>
+    <li><strong>Azure Architecture Center:</strong> limit retries, add jitter, and avoid several layers retrying the same call.</li>
+</ul>
+
+<h5 class="mt-4 mb-3">Sources</h5>
+<ul>
+    <li><a href="https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core" target="_blank" rel="noopener">Microsoft: .NET support policy</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/dotnet/fundamentals/networking/http/httpclient-guidelines" target="_blank" rel="noopener">Microsoft: HttpClient guidelines</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/aspnet/core/fundamentals/best-practices" target="_blank" rel="noopener">Microsoft: ASP.NET Core best practices</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/runtime-async" target="_blank" rel="noopener">Microsoft: Runtime Async</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/libraries" target="_blank" rel="noopener">Microsoft: What's new in .NET 11 libraries</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/dotnet/core/compatibility/11" target="_blank" rel="noopener">Microsoft: Breaking changes in .NET 11</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/dotnet/core/diagnostics/built-in-metrics-system-net" target="_blank" rel="noopener">Microsoft: System.Net metrics</a></li>
+    <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html" target="_blank" rel="noopener">OWASP: SSRF prevention cheat sheet</a></li>
+    <li><a href="https://www.rfc-editor.org/rfc/rfc9110.html" target="_blank" rel="noopener">RFC 9110: HTTP Semantics</a></li>
+</ul>

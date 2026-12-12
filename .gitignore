@@ -12,6 +12,7 @@ nul
 [Bb]in/
 packages/
 TestResults/
+artifacts/
 
 # globs
 Makefile.in

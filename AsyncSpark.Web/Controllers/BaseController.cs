@@ -17,16 +17,6 @@ public abstract class BaseController : Controller
     protected readonly IHttpClientFactory _httpClientFactory;
 
     /// <summary>
-    /// Weather Policy
-    /// </summary>
-    protected readonly AsyncRetryPolicy<HttpResponseMessage> _httpWeatherPolicy;
-
-    /// <summary>
-    /// Shared Jitter for retry policies
-    /// </summary>
-    protected static readonly Random jitter = new();
-
-    /// <summary>
     /// Base Controller Constructor
     /// </summary>
     /// <param name="logger">Logger instance</param>
@@ -35,10 +25,6 @@ public abstract class BaseController : Controller
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
-
-        _httpWeatherPolicy = Policy.HandleResult<HttpResponseMessage>(r => !r.IsSuccessStatusCode)
-          .WaitAndRetryAsync(5, retryAttempt => TimeSpan.FromSeconds(Math.Pow(2, retryAttempt) / 2)
-  + TimeSpan.FromSeconds(jitter.Next(0, 3)));
     }
 
     /// <summary>

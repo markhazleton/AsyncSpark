@@ -2,7 +2,8 @@
 @using System.Collections.Generic
 @{
     ViewData["Title"] = "Polly Resilience Patterns";
-    var bgColorClass = Model?.ResultValue == "-1" ? "bg-danger" : "bg-success";
+    var isSuccess = ViewData["IsSuccess"] is true;
+    var resultClass = isSuccess ? "polly-result-success" : "polly-result-failure";
     var apiCallLog = ViewData["ApiCallLog"] as List<string>;
 }
 
@@ -12,7 +13,7 @@
         <span class="mbs-kicker">Make Bold Spark &middot; Live Resilience Demo</span>
         <h1>Polly Resilience Demo</h1>
         <p class="lead">
-            Test timeout policies, transient-fault handling, and resilience patterns with Polly 8 in .NET 10.
+            Test timeout policies, transient-fault handling, and resilience patterns with Polly 8 in .NET 11.
         </p>
     </div>
 </section>
@@ -24,40 +25,40 @@
             <div class="card-body p-4">
                 <div class="row">
                     <div class="col-md-5">
-                        <div class="@bgColorClass text-white rounded p-4 mb-4 shadow-sm">
+                        <div class="polly-result @resultClass rounded p-4 mb-4 shadow-sm">
                             <h3 class="mb-3 d-flex align-items-center">
-                                <i class="bi bi-clipboard-data me-2"></i>
-                                Results
+                                <i class="bi @(isSuccess ? "bi-check-circle" : "bi-x-circle") me-2"></i>
+                                Results: @(isSuccess ? "Success" : "Failed")
                             </h3>
                             <div class="row g-3">
                                 <div class="col-6">
                                     <div class="d-flex flex-column">
-                                        <span class="fs-6 text-white-50">Loop Count</span>
+                                        <span class="fs-6">Loop Count</span>
                                         <span class="fs-4">@Model?.LoopCount</span>
                                     </div>
                                 </div>
                                 <div class="col-6">
                                     <div class="d-flex flex-column">
-                                        <span class="fs-6 text-white-50">Max Time (ms)</span>
+                                        <span class="fs-6">Max Time (ms)</span>
                                         <span class="fs-4">@Model?.MaxTimeMS</span>
                                     </div>
                                 </div>
                                 <div class="col-6">
                                     <div class="d-flex flex-column">
-                                        <span class="fs-6 text-white-50">Result</span>
+                                        <span class="fs-6">Result</span>
                                         <span class="fs-4">@Model?.ResultValue</span>
                                     </div>
                                 </div>
                                 <div class="col-6">
                                     <div class="d-flex flex-column">
-                                        <span class="fs-6 text-white-50">RunTime (ms)</span>
+                                        <span class="fs-6">RunTime (ms)</span>
                                         <span class="fs-4">@Model?.RunTimeMS</span>
                                     </div>
                                 </div>
                             </div>
                             <div class="mt-3">
-                                <span class="fs-6 text-white-50">Message</span>
-                                <div class="p-2 bg-white bg-opacity-10 rounded mt-1">
+                                <span class="fs-6">Message</span>
+                                <div class="polly-result-message p-2 rounded mt-1">
                                     @Html.Raw(Model?.Message)
                                 </div>
                             </div>
@@ -95,7 +96,7 @@
                                     <span>Customize Timeout Test</span>
                                 </h3>
                                 <p class="text-muted mt-2">
-                                    Configure the number of loops and maximum response time to test Polly's timeout policy
+                                    Configure the number of loops and maximum response time, then watch Polly retry when the remote call times out
                                 </p>
                             </div>
 
@@ -142,7 +143,7 @@
                                         }
                                     </select>
                                 </div>
-                                <div class="form-text">Polly will timeout if processing exceeds this time</div>
+                                <div class="form-text">The remote endpoint returns 408 after this time, and Polly retries the call</div>
                             </div>
 
                             <div class="d-grid">
@@ -158,7 +159,7 @@
                                 <h5 class="d-flex align-items-center mb-2">
                                     <i class="bi bi-terminal me-2 text-primary"></i>API Call Log
                                 </h5>
-                                <div class="bg-dark text-light rounded p-3" style="font-size:0.82rem; font-family: monospace; overflow-x: auto;">
+                                <div class="polly-log rounded p-3">
                                     @foreach (var entry in apiCallLog)
                                     {
                                         <div class="mb-1">@Html.Raw(entry)</div>
@@ -184,9 +185,14 @@
             </div>
             <div class="card-body">
                 <p>
-                    Polly is a .NET resilience and transient-fault-handling library that allows developers to express
-                    policies such as Retry, Circuit Breaker, Timeout, Bulkhead Isolation, and Fallback in a fluent and thread-safe
-                    manner.
+                    Polly is a .NET resilience library. Version 8 combines strategies such as retry, timeout, circuit
+                    breaker, rate limiting, and fallback into one reusable <code>ResiliencePipeline</code>.
+                </p>
+                <p>
+                    This demo retries up to three times with exponential backoff and jitter, limits each attempt to 10
+                    seconds, and limits the whole call to 30 seconds. It retries a POST only because the endpoint is a
+                    simulation that changes nothing. For real HTTP calls, start with Microsoft's standard handler, explained in
+                    <a href="/home/learn#intermediate-modules">Module 4 of the learning path</a>.
                 </p>
                 <div class="row mt-4">
                     <div class="col-md-6">
@@ -195,7 +201,7 @@
                                 <i class="bi bi-clock-history fs-2 text-primary"></i>
                             </div>
                             <div>
-                                <h5>Timeout Policy</h5>
+                                <h5>Timeout</h5>
                                 <p>Cancel operations if they take longer than the specified time.</p>
                             </div>
                         </div>
@@ -206,7 +212,7 @@
                                 <i class="bi bi-arrow-repeat fs-2 text-primary"></i>
                             </div>
                             <div>
-                                <h5>Retry Policy</h5>
+                                <h5>Retry</h5>
                                 <p>Automatically retry failed operations with customizable attempts.</p>
                             </div>
                         </div>
@@ -235,7 +241,7 @@
                     </div>
                 </div>
                 <div class="text-center mt-3">
-                    <a href="https://github.com/App-vNext/Polly" target="_blank" class="btn btn-primary">
+                    <a href="https://github.com/App-vNext/Polly" target="_blank" rel="noopener" class="btn btn-primary">
                         <i class="bi bi-github me-2"></i>Learn More on GitHub
                     </a>
                 </div>

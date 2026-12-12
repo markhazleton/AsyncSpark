@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 <PropertyGroup>
-  <TargetFramework>net10.0</TargetFramework>
+  <TargetFramework>net11.0</TargetFramework>
     <RootNamespace>AsyncSpark.Web</RootNamespace>
     <AssemblyName>AsyncSpark.Web</AssemblyName>
     <Nullable>enable</Nullable>
@@ -13,7 +13,7 @@
   <PropertyGroup>
     <Deterministic>false</Deterministic>
     <SourceRevisionId>build$([System.DateTime]::UtcNow.ToString("yyyyMMddHHmmss"))</SourceRevisionId>
-	  <AssemblyVersion>10.$([System.DateTime]::UtcNow.ToString(yyMM)).$([System.DateTime]::UtcNow.ToString(ddHH)).$([System.DateTime]::UtcNow.ToString(mmss))</AssemblyVersion>
+	  <AssemblyVersion>11.$([System.DateTime]::UtcNow.ToString(yyMM)).$([System.DateTime]::UtcNow.ToString(ddHH)).$([System.DateTime]::UtcNow.ToString(mmss))</AssemblyVersion>
 	  <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
     <ApplicationIcon>favicon.ico</ApplicationIcon>
     <EnableSdkContainerSupport>true</EnableSdkContainerSupport>
@@ -22,16 +22,14 @@
     <Content Include="favicon.ico" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
-    <PackageReference Include="Microsoft.AspNetCore.WebUtilities" Version="2.3.14" />
-    <PackageReference Include="OpenTelemetry.Api" Version="1.15.3" />
-    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.15.3" />
-    <PackageReference Include="Polly" Version="8.6.6" />
-    <PackageReference Include="Scalar.AspNetCore" Version="2.14.14" />
-    <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.13" />
-    <PackageReference Include="WebSpark.Bootswatch" Version="1.34.0" />
-    <PackageReference Include="WebSpark.HttpClientUtility" Version="2.5.0" />
-    <PackageReference Include="Westwind.AspNetCore.Markdown" Version="3.40.0" />
+    <PackageReference Include="ApiTestSpark" Version="3.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="11.1.0" />
+    <PackageReference Include="OpenTelemetry.Api" Version="1.21.0" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
+    <PackageReference Include="WebSpark.Bootswatch" Version="2.5.1" />
+    <PackageReference Include="WebSpark.HttpClientUtility" Version="3.0.0" />
+    <PackageReference Include="Westwind.AspNetCore.Markdown" Version="3.41.0" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\AsyncSpark\AsyncSpark.csproj" />
@@ -51,8 +49,8 @@
     </EmbeddedResource>
   </ItemGroup>
 
-  <!-- NPM Build Target -->
-  <Target Name="NpmBuild" BeforeTargets="BeforeBuild">
+  <!-- NPM Build Target. The Dockerfile builds these assets in its own Node stage and skips this. -->
+  <Target Name="NpmBuild" BeforeTargets="BeforeBuild" Condition="'$(SkipNpmBuild)' != 'true'">
     <Exec Command="npm run build" />
   </Target>
 </Project>

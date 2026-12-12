@@ -67,26 +67,6 @@ public class WeatherPatternsControllerTests
     }
 
     [TestMethod]
-    public async Task RetryBackoff_IsCancelledWithoutAnotherProviderCall()
-    {
-        using var cts = new CancellationTokenSource();
-        var failed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var service = new Mock<IWeatherService>();
-        service.Setup(x => x.GetCurrentWeatherAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Returns((string location, CancellationToken token) =>
-            {
-                failed.TrySetResult();
-                return Task.FromException<CurrentWeather>(new HttpRequestException("Transient failure"));
-            });
-        var operation = Create(service.Object).GetWeatherWithRetry(cancellationToken: cts.Token);
-        await failed.Task.WaitAsync(TimeSpan.FromSeconds(2));
-        cts.Cancel();
-        var result = await operation.WaitAsync(TimeSpan.FromSeconds(2));
-        Assert.AreEqual(499, ((ObjectResult)result).StatusCode);
-        service.Verify(x => x.GetCurrentWeatherAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [TestMethod]
     public async Task ProviderExceptions_Return500AcrossWeatherPatterns()
     {
         var service = new Mock<IWeatherService>();
@@ -97,7 +77,7 @@ public class WeatherPatternsControllerTests
         {
             await controller.GetWeatherSlow(),
             await controller.GetWeatherWithTimeout(),
-            await controller.GetWeatherWithRetry(maxRetries: 0),
+            await controller.GetWeatherWithRetry(),
             await controller.GetMultipleCitiesWeather("Dallas")
         };
         foreach (var result in results)

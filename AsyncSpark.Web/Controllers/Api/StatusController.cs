@@ -10,7 +10,7 @@ namespace AsyncSpark.Web.Controllers.Api;
 /// <param name="configuration"></param>
 /// <param name="memoryCache"></param>
 [Route("/status")]
-[Tags("5. Monitoring & Health")]
+[Tags("5. Monitoring & Health: Status")]
 public class StatusController(IConfiguration configuration, IMemoryCache memoryCache) : BaseApiController(memoryCache)
 {
     /// <summary>

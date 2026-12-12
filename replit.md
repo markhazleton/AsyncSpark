@@ -1,6 +1,6 @@
 # Running AsyncSpark on Replit
 
-This repository targets .NET 10 and includes an ASP.NET Core web app in
+This repository targets .NET 11 and includes an ASP.NET Core web app in
 `AsyncSpark.Web`.
 
 ## Run the web app
@@ -21,8 +21,8 @@ cd ..
 dotnet build AsyncSpark.sln --configuration Release
 ```
 
-Open the app preview at `/`. The health endpoint is `/health`, and interactive
-API documentation is available at `/scalar/v1`.
+Open the app preview at `/`. The health endpoint is `/health`, and the interactive
+API tester is available at `/api-test-spark/`.
 
 `OpenWeatherMapApiKey` is optional for startup. Weather API calls need a valid
 key supplied through the Replit Secrets tool under that exact name.

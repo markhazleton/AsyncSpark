@@ -31,14 +31,23 @@
                 <form asp-action="Create" method="post" id="bulkCallForm">
                     @Html.AntiForgeryToken()
 
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="alert alert-danger" role="alert">@Html.ValidationSummary()</div>
+                    }
+
                     <div class="mb-4">
-                        <label for="endpoint" class="form-label">API Endpoint URL</label>
+                        <label for="site" class="form-label">Site to call</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="bi bi-link-45deg"></i></span>
-                            <input type="url" class="form-control" id="endpoint" name="endpoint" value="@ViewBag.Endpoint"
-                                required>
+                            <select class="form-select" id="site" name="site" required>
+                                @foreach (var site in AsyncSpark.Web.Models.BulkCallTargets.Sites)
+                                {
+                                    <option value="@site" selected="@(site == (string)ViewBag.Site)">@site</option>
+                                }
+                            </select>
                         </div>
-                        <div class="form-text">The API endpoint to call multiple times</div>
+                        <div class="form-text">The demo only calls these sites. Each call requests the home page.</div>
                     </div>
 
                     <div class="row mb-4">
@@ -46,7 +55,7 @@
                             <label for="maxThreads" class="form-label">Max Concurrent Threads</label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="bi bi-cpu"></i></span>
-                                <input type="number" class="form-control" id="maxThreads" name="maxThreads" min="1" max="20"
+                                <input type="number" class="form-control" id="maxThreads" name="maxThreads" min="1" max="@AsyncSpark.Web.Models.BulkCallTargets.MaxThreads"
                                     value="@ViewBag.MaxThreads" required>
                             </div>
                             <div class="form-text">Number of concurrent API calls</div>
@@ -57,9 +66,9 @@
                             <div class="input-group">
                                 <span class="input-group-text"><i class="bi bi-repeat"></i></span>
                                 <input type="number" class="form-control" id="iterationCount" name="iterationCount" min="1"
-                                    max="100" value="@ViewBag.IterationCount" required>
+                                    max="@AsyncSpark.Web.Models.BulkCallTargets.MaxIterations" value="@ViewBag.IterationCount" required>
                             </div>
-                            <div class="form-text">Total number of API calls to make</div>
+                            <div class="form-text">The whole batch must finish within two seconds</div>
                         </div>
                     </div>
 

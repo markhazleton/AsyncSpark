@@ -1,14 +1,14 @@
 # AsyncSpark
 
-Production-ready reference implementation for async/await patterns in .NET 10 with constitution-driven development practices.
+Production-ready reference implementation for async/await patterns in .NET 11 with constitution-driven development practices.
 
-[![Build and deploy ASP.Net Core app to Azure Web App - AsyncSpark](https://github.com/markhazleton/AsyncSpark/actions/workflows/main_AsyncSpark.yml/badge.svg)](https://github.com/markhazleton/AsyncSpark/actions/workflows/main_AsyncSpark.yml)
+[![Build, test, and package AsyncSpark](https://github.com/markhazleton/AsyncSpark/actions/workflows/main_asyncspark.yml/badge.svg)](https://github.com/markhazleton/AsyncSpark/actions/workflows/main_asyncspark.yml)
 
 ## Overview
 
-AsyncSpark demonstrates enterprise-grade async programming patterns with enforced quality standards, automated compliance auditing, and interactive API documentation. Built on .NET 10 with 80% code coverage enforcement in CI/CD.
+AsyncSpark demonstrates enterprise-grade async programming patterns with enforced quality standards, automated compliance auditing, and interactive API documentation. Built on .NET 11 with 80% code coverage enforcement in CI/CD.
 
-**Live Site**: [https://async.makeboldspark.com](https://async.makeboldspark.com) | **API Docs**: [/scalar/v1](https://async.makeboldspark.com/scalar/v1)
+**Live Site**: [https://async.makeboldspark.com](https://async.makeboldspark.com) | **API Docs**: [/api-test-spark/](https://async.makeboldspark.com/api-test-spark/)
 
 ## About
 
@@ -19,11 +19,11 @@ AsyncSpark demonstrates enterprise-grade async programming patterns with enforce
 
 - **Constitution-Driven Development**: Formalized coding standards enforced through automated audits
 - **80% Code Coverage Enforcement**: CI/CD fails if coverage drops below threshold
-- **Modern .NET 10**: Nullable reference types, implicit usings, file-scoped namespaces, primary constructors
+- **Modern .NET 11**: Nullable reference types, implicit usings, file-scoped namespaces, primary constructors
 - **Async Best Practices**: ConfigureAwait(false) in all library code, proper CancellationToken usage, no blocking calls
-- **Resilience Patterns**: Polly integration via WebSpark.HttpClientUtility with retry, timeout, and circuit breaker policies
+- **Resilience Patterns**: Microsoft's standard HTTP resilience handler (built on Polly 8) with retry, timeouts, and circuit breakers
 - **Clean Architecture**: Dependency injection, decorator pattern, interface-based design
-- **Interactive API Documentation**: Scalar-powered API explorer with live testing
+- **Interactive API Documentation**: API tester powered by [ApiTestSpark](https://www.nuget.org/packages/ApiTestSpark)
 - **DevSpark Development Workflow**: Constitution validation, automated audits, PR reviews, feature planning
 
 ## Project Structure
@@ -78,13 +78,13 @@ Each pattern links to specific code implementing the technique:
 
 **Test**: Demonstrated in concurrency controller tests
 
-### 5. Polly Resilience Policies
+### 5. HTTP Resilience with Polly 8
 
-**Implementation**: [Program.cs:26](AsyncSpark.Web/Program.cs#L26) via WebSpark.HttpClientUtility
+**Implementation**: [ResilienceExtensions.cs](AsyncSpark.Web/Extensions/ResilienceExtensions.cs)
 
-**Pattern**: Retry with exponential backoff, timeouts, circuit breakers for external API calls.
+**Pattern**: `AddStandardResilienceHandler` protects external HTTP calls, with retries disabled for writes and a separate circuit per host. The Polly demo page uses an explicit `ResiliencePipeline`.
 
-**Test**: [PollyResilienceTests.cs](AsyncSpark.Tests/Resilience/PollyResilienceTests.cs)
+**Test**: [RegisteredPipelineTests.cs](AsyncSpark.Tests/Resilience/RegisteredPipelineTests.cs) checks the configured behavior; [PollyResilienceTests.cs](AsyncSpark.Tests/Resilience/PollyResilienceTests.cs) demonstrates individual strategies
 
 ### 6. Decorator Pattern for Cross-Cutting Concerns
 
@@ -131,17 +131,17 @@ AsyncSpark uses a formalized constitution to enforce coding standards and archit
 
 **Verification**: See the [verification guide](.knowledge/guides/VERIFICATION_GUIDE.md) for the current build, dependency audit, test, and coverage requirements.
 
-## API Documentation with Scalar
+## API Documentation with ApiTestSpark
 
-Interactive API documentation using Scalar v2.12.36 with OpenAPI 3.1 specification.
+[ApiTestSpark](https://www.nuget.org/packages/ApiTestSpark) 3.0.0 reads the OpenAPI 3.2 document and provides a test form for every endpoint.
 
 **Endpoints**:
 
-- Interactive Docs: `/scalar/v1`
+- API Tester: `/api-test-spark/`
 - OpenAPI Spec: `/openapi/v1.json`
-- Live Demo: [async.makeboldspark.com/scalar/v1](https://async.makeboldspark.com/scalar/v1)
+- Live Demo: [async.makeboldspark.com/api-test-spark/](https://async.makeboldspark.com/api-test-spark/)
 
-**Features**: Dark/light mode, auto-generated code examples (C#, JavaScript, Python, cURL, HTTP), tag-based organization, live request testing, mobile-friendly
+**Features**: Grouped and searchable endpoints, live request testing, response schemas, curl commands, request debug panel, markdown API doc builder
 
 ### API Endpoint Categories
 
@@ -155,19 +155,19 @@ Interactive API documentation using Scalar v2.12.36 with OpenAPI 3.1 specificati
 
 ## Technology Stack
 
-**Framework**: .NET 10.0
+**Framework**: .NET 11.0
 
 **Web**: ASP.NET Core MVC + Web API
 
-**Testing**: MSTest 4.1.0, Moq 4.20.72, coverlet.collector 6.0.4 (80% coverage enforced)
+**Testing**: MSTest 4.5.3, Moq 4.21.0, coverlet.collector 10.1.1 (80% coverage enforced)
 
-**Resilience**: Polly 8.6.5, Microsoft.Extensions.Http.Resilience 10.2.0
+**Resilience**: Microsoft.Extensions.Http.Resilience 11.1.0 (built on Polly 8)
 
-**API Documentation**: Scalar.AspNetCore 2.12.36, Microsoft.AspNetCore.OpenApi 10.0.2
+**API Documentation**: ApiTestSpark 3.0.0, Microsoft.AspNetCore.OpenApi 11.0.1
 
 **Azure**: Azure.Identity 1.17.1 (Key Vault integration)
 
-**Markdown**: Westwind.AspNetCore.Markdown 3.31.0
+**Markdown**: Westwind.AspNetCore.Markdown 3.41.0
 
 **External API**: OpenWeatherMap
 
@@ -179,15 +179,15 @@ AsyncSpark is powered by open-source NuGet packages authored by [Mark Hazleton](
 
 | Package | Version | Purpose |
 | ------- | ------- | ------- |
-| [WebSpark.HttpClientUtility](https://www.nuget.org/packages/WebSpark.HttpClientUtility) | 2.2.0 | Structured HTTP client with telemetry, caching, and resilience built on `IHttpClientFactory` |
-| [WebSpark.Bootswatch](https://www.nuget.org/packages/WebSpark.Bootswatch) | 1.34.0 | 25+ Bootswatch Bootstrap themes with tag helper, cookie persistence, and light/dark mode |
+| [WebSpark.HttpClientUtility](https://www.nuget.org/packages/WebSpark.HttpClientUtility) | 3.0.0 | Structured HTTP client with telemetry, caching, and resilience built on `IHttpClientFactory` |
+| [WebSpark.Bootswatch](https://www.nuget.org/packages/WebSpark.Bootswatch) | 2.5.1 | 25+ Bootswatch Bootstrap themes with tag helper, cookie persistence, and light/dark mode |
 | [WebSpark.HttpClientUtility.Crawler](https://www.nuget.org/packages/WebSpark.HttpClientUtility.Crawler) | latest | Async-first website crawler built on HttpClientUtility with CancellationToken support |
 
 ## Getting Started
 
 ### Prerequisites
 
-- .NET 10 SDK
+- .NET 11 SDK
 - Node.js 20+ (for npm build)
 - (Optional) OpenWeatherMap API key for weather endpoints
 
@@ -218,8 +218,8 @@ dotnet run --project AsyncSpark.Web
 
 ### Explore the Application
 
-1. **API Documentation**: Navigate to `https://localhost:5001/scalar/v1`
-2. **Test Endpoints**: Use Scalar UI to execute live API requests
+1. **API Tester**: Navigate to `https://localhost:5001/api-test-spark/`
+2. **Test Endpoints**: Open **Host API Explorer**, select an endpoint, and send a request
 3. **Health Check**: Visit `/health` for application health status
 4. **Status Page**: Visit `/status` for build version and configuration
 
@@ -246,16 +246,26 @@ Generates comprehensive audit report in `.devspark.work/audit/` validating:
 **Build Steps**:
 
 1. Checkout code
-2. Setup .NET 10
-3. Setup Node.js 20
+2. Setup .NET 11
+3. Setup Node.js 24
 4. Install npm dependencies (`npm ci`)
 5. Build solution (`dotnet build`)
 6. **Run tests with coverage collection**
 7. **Validate 80% coverage threshold** (build fails if < 80%)
-8. Publish artifacts
-9. Deploy to Azure App Service
+8. Create `artifacts/AsyncSpark.Web.zip` and its SHA-256 checksum
+9. Upload the `AsyncSpark.Web-publish` artifact for manual deployment to an Azure VM
 
-**Enforcement**: Pull requests cannot merge without passing coverage threshold.
+PRs run verification; successful non-PR runs also create the publish ZIP. No Azure login or automatic
+deployment runs in GitHub Actions. To generate the ZIP locally:
+
+```powershell
+pwsh -NoProfile -File .github/scripts/publish-zip.ps1
+```
+
+See the [publish and manual VM deployment guide](.knowledge/guides/VERIFICATION_GUIDE.md#publish-zip-and-manual-azure-vm-deployment)
+for runtime requirements, artifact download, deployment, and rollback.
+
+**Enforcement**: The build fails below 80% coverage. Branch protection must require the build check before merging.
 
 ## DevSpark Development Workflow
 
@@ -295,12 +305,13 @@ Current guidance lives in `.knowledge/`, including the [API learning guide](.kno
 
 **Polly Resilience**:
 
-- [Polly Project](http://www.thepollyproject.org/) - Official documentation
+- [Build resilient HTTP apps](https://learn.microsoft.com/en-us/dotnet/core/resilience/http-resilience) - Microsoft
+- [Polly documentation](https://www.pollydocs.org/) - Including the v7 to v8 migration guide
 - [Retry and Circuit Breaker Patterns](https://medium.com/@therealjordanlee/retry-circuit-breaker-patterns-in-c-with-polly-9aa24c5fe23a)
 
 **API Documentation**:
 
-- [Scalar GitHub](https://github.com/scalar/scalar) - Modern API reference tool
+- [ApiTestSpark](https://github.com/MarkHazleton/ApiTestSpark) - Embedded API testing workbench
 - [Microsoft OpenAPI Docs](https://learn.microsoft.com/aspnet/core/fundamentals/openapi)
 
 ## License
@@ -317,4 +328,4 @@ Portfolio: [Make Bold Spark](https://makeboldspark.com)
 
 ---
 
-**AsyncSpark** — Production-ready async patterns for .NET 10 | Part of [Make Bold Spark](https://makeboldspark.com) | Built by [Mark Hazleton](https://markhazleton.com), [Make Bold Solutions](https://makeboldsolutions.com)
+**AsyncSpark** — Production-ready async patterns for .NET 11 | Part of [Make Bold Spark](https://makeboldspark.com) | Built by [Mark Hazleton](https://markhazleton.com), [Make Bold Solutions](https://makeboldsolutions.com)

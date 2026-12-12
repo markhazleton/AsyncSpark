@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace AsyncSpark.Web.Controllers.Api;
 
 /// <summary>
@@ -5,9 +7,15 @@ namespace AsyncSpark.Web.Controllers.Api;
 /// </summary>
 [ApiController]
 [Route("api/concurrency")]
-[Tags("3. Concurrency & Parallelism")]
+[Tags("3. Concurrency & Parallelism: Concurrency")]
 public class ConcurrencyPatternsController : ControllerBase
 {
+    /// <summary>Most operations, or concurrent operations, one request may ask for.</summary>
+    public const int MaxOperations = 20;
+
+    /// <summary>Most iterations per operation. Each one waits about 10 ms.</summary>
+    public const int MaxIterations = 100;
+
     private readonly ILogger<ConcurrencyPatternsController> _logger;
     private readonly AsyncMockService _mockService;
 
@@ -24,8 +32,9 @@ public class ConcurrencyPatternsController : ControllerBase
     /// <summary>
     /// Sequential execution - operations run one after another (SLOW)
     /// </summary>
-    /// <param name="operationCount">Number of operations to perform</param>
-    /// <param name="iterationsPerOperation">Iterations for each operation</param>
+    /// <param name="operationCount">Number of operations to perform (1-20)</param>
+    /// <param name="iterationsPerOperation">Iterations for each operation (1-100)</param>
+    /// <param name="cancellationToken">Stops all remaining work when the caller disconnects</param>
     /// <returns>Results showing sequential execution time</returns>
     /// <remarks>
     /// **Pattern**: Sequential async (anti-pattern for independent operations)
@@ -44,53 +53,44 @@ public class ConcurrencyPatternsController : ControllerBase
     /// </remarks>
     [HttpGet("sequential")]
     [ProducesResponseType(typeof(object), 200)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), 400)]
+    [ProducesResponseType(499)]
     public async Task<IActionResult> Sequential(
-        [FromQuery] int operationCount = 5,
-        [FromQuery] int iterationsPerOperation = 50)
+        [FromQuery, Range(1, MaxOperations)] int operationCount = 5,
+        [FromQuery, Range(1, MaxIterations)] int iterationsPerOperation = 50,
+        CancellationToken cancellationToken = default)
     {
-        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-        var results = new List<object>();
-
         _logger.LogInformation("Starting {Count} operations SEQUENTIALLY", operationCount);
 
-        for (int i = 0; i < operationCount; i++)
+        try
         {
-            var opStopwatch = System.Diagnostics.Stopwatch.StartNew();
+            var stopwatch = Stopwatch.StartNew();
+            var results = await RunSequentialAsync(operationCount, iterationsPerOperation, cancellationToken);
+            stopwatch.Stop();
 
-            // Each await blocks until complete before moving to next
-            var result = await _mockService.LongRunningOperation(iterationsPerOperation);
-
-            opStopwatch.Stop();
-
-            results.Add(new
+            return Ok(new
             {
-                operationNumber = i + 1,
-                result,
-                elapsedMilliseconds = opStopwatch.ElapsedMilliseconds
+                executionMode = "Sequential",
+                totalOperations = operationCount,
+                iterationsPerOperation,
+                totalElapsedMilliseconds = stopwatch.ElapsedMilliseconds,
+                averageMillisecondsPerOperation = stopwatch.ElapsedMilliseconds / operationCount,
+                results,
+                explanation = "Each operation waited for the previous one to complete. This is SLOW for independent operations."
             });
-
-            _logger.LogInformation("Operation {Number} completed in {ElapsedMs}ms", i + 1, opStopwatch.ElapsedMilliseconds);
         }
-
-        stopwatch.Stop();
-
-        return Ok(new
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            executionMode = "Sequential",
-            totalOperations = operationCount,
-            iterationsPerOperation,
-            totalElapsedMilliseconds = stopwatch.ElapsedMilliseconds,
-            averageMillisecondsPerOperation = stopwatch.ElapsedMilliseconds / operationCount,
-            results,
-            explanation = "Each operation waited for the previous one to complete. This is SLOW for independent operations."
-        });
+            return ClientCancelled();
+        }
     }
 
     /// <summary>
     /// Parallel execution using Task.WhenAll - operations run concurrently (FAST)
     /// </summary>
-    /// <param name="operationCount">Number of operations to perform</param>
-    /// <param name="iterationsPerOperation">Iterations for each operation</param>
+    /// <param name="operationCount">Number of operations to perform (1-20)</param>
+    /// <param name="iterationsPerOperation">Iterations for each operation (1-100)</param>
+    /// <param name="cancellationToken">Stops all remaining work when the caller disconnects</param>
     /// <returns>Results showing parallel execution time</returns>
     /// <remarks>
     /// **Pattern**: Task.WhenAll for parallel execution
@@ -114,63 +114,47 @@ public class ConcurrencyPatternsController : ControllerBase
     /// </remarks>
     [HttpGet("parallel")]
     [ProducesResponseType(typeof(object), 200)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), 400)]
+    [ProducesResponseType(499)]
     public async Task<IActionResult> Parallel(
-        [FromQuery] int operationCount = 5,
-        [FromQuery] int iterationsPerOperation = 50)
+        [FromQuery, Range(1, MaxOperations)] int operationCount = 5,
+        [FromQuery, Range(1, MaxIterations)] int iterationsPerOperation = 50,
+        CancellationToken cancellationToken = default)
     {
-        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-        var tasks = new List<Task<object>>();
-
         _logger.LogInformation("Starting {Count} operations in PARALLEL", operationCount);
 
-        // Create all tasks WITHOUT awaiting (they start running immediately)
-        for (int i = 0; i < operationCount; i++)
+        try
         {
-            int operationNumber = i + 1; // Capture for closure
-            var opStopwatch = System.Diagnostics.Stopwatch.StartNew();
+            var stopwatch = Stopwatch.StartNew();
+            var results = await RunParallelAsync(operationCount, iterationsPerOperation, cancellationToken);
+            stopwatch.Stop();
 
-            var task = _mockService.LongRunningOperation(iterationsPerOperation)
-                .ContinueWith(async t =>
-                {
-                    opStopwatch.Stop();
-                    var result = await t;
-                    return (object)new
-                    {
-                        operationNumber,
-                        result,
-                        elapsedMilliseconds = opStopwatch.ElapsedMilliseconds
-                    };
-                }, TaskContinuationOptions.None)
-                .Unwrap();
+            _logger.LogInformation("All {Count} parallel operations completed in {ElapsedMs}ms", operationCount, stopwatch.ElapsedMilliseconds);
 
-            tasks.Add(task);
+            return Ok(new
+            {
+                executionMode = "Parallel (Task.WhenAll)",
+                totalOperations = operationCount,
+                iterationsPerOperation,
+                totalElapsedMilliseconds = stopwatch.ElapsedMilliseconds,
+                speedupVsSequential = $"~{operationCount}x faster than sequential",
+                results,
+                explanation = "All operations ran concurrently. Total time ≈ slowest operation, not sum of all operations."
+            });
         }
-
-        // Now await ALL tasks at once
-        var results = await Task.WhenAll(tasks);
-
-        stopwatch.Stop();
-
-        _logger.LogInformation("All {Count} parallel operations completed in {ElapsedMs}ms", operationCount, stopwatch.ElapsedMilliseconds);
-
-        return Ok(new
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            executionMode = "Parallel (Task.WhenAll)",
-            totalOperations = operationCount,
-            iterationsPerOperation,
-            totalElapsedMilliseconds = stopwatch.ElapsedMilliseconds,
-            speedupVsSequential = $"~{operationCount}x faster than sequential",
-            results,
-            explanation = "All operations ran concurrently. Total time ≈ slowest operation, not sum of all operations."
-        });
+            return ClientCancelled();
+        }
     }
 
     /// <summary>
     /// Throttled parallel execution using SemaphoreSlim - controlled concurrency
     /// </summary>
-    /// <param name="operationCount">Number of operations to perform</param>
-    /// <param name="maxConcurrency">Maximum concurrent operations</param>
-    /// <param name="iterationsPerOperation">Iterations for each operation</param>
+    /// <param name="operationCount">Number of operations to perform (1-20)</param>
+    /// <param name="maxConcurrency">Maximum concurrent operations (1-20)</param>
+    /// <param name="iterationsPerOperation">Iterations for each operation (1-100)</param>
+    /// <param name="cancellationToken">Stops all remaining work when the caller disconnects</param>
     /// <returns>Results showing throttled execution</returns>
     /// <remarks>
     /// **Pattern**: SemaphoreSlim for throttling
@@ -195,83 +179,48 @@ public class ConcurrencyPatternsController : ControllerBase
     /// </remarks>
     [HttpGet("throttled")]
     [ProducesResponseType(typeof(object), 200)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), 400)]
+    [ProducesResponseType(499)]
     public async Task<IActionResult> Throttled(
-        [FromQuery] int operationCount = 10,
-        [FromQuery] int maxConcurrency = 3,
-        [FromQuery] int iterationsPerOperation = 50)
+        [FromQuery, Range(1, MaxOperations)] int operationCount = 10,
+        [FromQuery, Range(1, MaxOperations)] int maxConcurrency = 3,
+        [FromQuery, Range(1, MaxIterations)] int iterationsPerOperation = 50,
+        CancellationToken cancellationToken = default)
     {
-        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-        var semaphore = new SemaphoreSlim(maxConcurrency);
-        var results = new List<object>();
-        var resultsLock = new object();
-
         _logger.LogInformation(
             "Starting {TotalOps} operations with max {MaxConcurrency} concurrent",
             operationCount, maxConcurrency);
 
-        var tasks = new List<Task>();
-
-        for (int i = 0; i < operationCount; i++)
+        try
         {
-            int operationNumber = i + 1;
+            var stopwatch = Stopwatch.StartNew();
+            var results = await RunThrottledAsync(operationCount, maxConcurrency, iterationsPerOperation, cancellationToken);
+            stopwatch.Stop();
 
-            var task = Task.Run(async () =>
+            return Ok(new
             {
-                // Wait for semaphore (blocks if at max concurrency)
-                await semaphore.WaitAsync();
-                var opStopwatch = System.Diagnostics.Stopwatch.StartNew();
-
-                try
-                {
-                    _logger.LogInformation("Operation {Number} started", operationNumber);
-
-                    var result = await _mockService.LongRunningOperation(iterationsPerOperation);
-
-                    opStopwatch.Stop();
-
-                    lock (resultsLock)
-                    {
-                        results.Add(new
-                        {
-                            operationNumber,
-                            result,
-                            elapsedMilliseconds = opStopwatch.ElapsedMilliseconds
-                        });
-                    }
-
-                    _logger.LogInformation("Operation {Number} completed in {ElapsedMs}ms", operationNumber, opStopwatch.ElapsedMilliseconds);
-                }
-                finally
-                {
-                    // ALWAYS release semaphore (even if exception occurs)
-                    semaphore.Release();
-                }
+                executionMode = "Throttled (SemaphoreSlim)",
+                totalOperations = operationCount,
+                maxConcurrency,
+                iterationsPerOperation,
+                totalElapsedMilliseconds = stopwatch.ElapsedMilliseconds,
+                results,
+                explanation = $"Only {maxConcurrency} operations ran concurrently at any time. Prevents resource exhaustion."
             });
-
-            tasks.Add(task);
         }
-
-        await Task.WhenAll(tasks);
-        stopwatch.Stop();
-
-        return Ok(new
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            executionMode = "Throttled (SemaphoreSlim)",
-            totalOperations = operationCount,
-            maxConcurrency,
-            iterationsPerOperation,
-            totalElapsedMilliseconds = stopwatch.ElapsedMilliseconds,
-            results = results.OrderBy(r => ((dynamic)r).operationNumber),
-            explanation = $"Only {maxConcurrency} operations ran concurrently at any time. Prevents resource exhaustion."
-        });
+            return ClientCancelled();
+        }
     }
 
     /// <summary>
     /// Compare sequential vs parallel vs throttled execution side-by-side
     /// </summary>
-    /// <param name="operationCount">Number of operations</param>
-    /// <param name="maxConcurrency">Max concurrent for throttled mode</param>
-    /// <param name="iterationsPerOperation">Iterations per operation</param>
+    /// <param name="operationCount">Number of operations (1-20)</param>
+    /// <param name="maxConcurrency">Max concurrent for throttled mode (1-20)</param>
+    /// <param name="iterationsPerOperation">Iterations for each operation (1-100)</param>
+    /// <param name="cancellationToken">Stops all remaining work when the caller disconnects</param>
     /// <returns>Comparison of all three approaches</returns>
     /// <remarks>
     /// **Pattern**: Performance comparison
@@ -292,83 +241,132 @@ public class ConcurrencyPatternsController : ControllerBase
     /// </remarks>
     [HttpGet("comparison")]
     [ProducesResponseType(typeof(object), 200)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), 400)]
+    [ProducesResponseType(499)]
     public async Task<IActionResult> Comparison(
-        [FromQuery] int operationCount = 5,
-        [FromQuery] int maxConcurrency = 2,
-        [FromQuery] int iterationsPerOperation = 50)
+        [FromQuery, Range(1, MaxOperations)] int operationCount = 5,
+        [FromQuery, Range(1, MaxOperations)] int maxConcurrency = 2,
+        [FromQuery, Range(1, MaxIterations)] int iterationsPerOperation = 50,
+        CancellationToken cancellationToken = default)
     {
-        var totalStopwatch = System.Diagnostics.Stopwatch.StartNew();
-
-        // Sequential
-        var seqStopwatch = System.Diagnostics.Stopwatch.StartNew();
-        for (int i = 0; i < operationCount; i++)
+        try
         {
-            await _mockService.LongRunningOperation(iterationsPerOperation);
+            var totalStopwatch = Stopwatch.StartNew();
+
+            var seqStopwatch = Stopwatch.StartNew();
+            await RunSequentialAsync(operationCount, iterationsPerOperation, cancellationToken);
+            seqStopwatch.Stop();
+
+            var parStopwatch = Stopwatch.StartNew();
+            await RunParallelAsync(operationCount, iterationsPerOperation, cancellationToken);
+            parStopwatch.Stop();
+
+            var thrStopwatch = Stopwatch.StartNew();
+            await RunThrottledAsync(operationCount, maxConcurrency, iterationsPerOperation, cancellationToken);
+            thrStopwatch.Stop();
+
+            totalStopwatch.Stop();
+
+            return Ok(new
+            {
+                parameters = new
+                {
+                    operationCount,
+                    maxConcurrency,
+                    iterationsPerOperation
+                },
+                results = new
+                {
+                    sequential = new
+                    {
+                        milliseconds = seqStopwatch.ElapsedMilliseconds,
+                        description = "Each operation waited for previous to complete"
+                    },
+                    parallel = new
+                    {
+                        milliseconds = parStopwatch.ElapsedMilliseconds,
+                        speedup = $"{seqStopwatch.ElapsedMilliseconds / (double)parStopwatch.ElapsedMilliseconds:F1}x",
+                        description = "All operations ran concurrently"
+                    },
+                    throttled = new
+                    {
+                        milliseconds = thrStopwatch.ElapsedMilliseconds,
+                        speedup = $"{seqStopwatch.ElapsedMilliseconds / (double)thrStopwatch.ElapsedMilliseconds:F1}x",
+                        description = $"Max {maxConcurrency} operations ran concurrently"
+                    }
+                },
+                totalElapsedMilliseconds = totalStopwatch.ElapsedMilliseconds,
+                recommendation = operationCount <= maxConcurrency
+                    ? "For this count, parallel and throttled have similar performance"
+                    : $"Throttled is slower than parallel but safer for resource limits"
+            });
         }
-        seqStopwatch.Stop();
-
-        // Parallel
-        var parStopwatch = System.Diagnostics.Stopwatch.StartNew();
-        var parTasks = Enumerable.Range(0, operationCount)
-            .Select(_ => _mockService.LongRunningOperation(iterationsPerOperation))
-            .ToList();
-        await Task.WhenAll(parTasks);
-        parStopwatch.Stop();
-
-        // Throttled
-        var thrStopwatch = System.Diagnostics.Stopwatch.StartNew();
-        var semaphore = new SemaphoreSlim(maxConcurrency);
-        var thrTasks = Enumerable.Range(0, operationCount)
-            .Select(async _ =>
-            {
-                await semaphore.WaitAsync();
-                try
-                {
-                    return await _mockService.LongRunningOperation(iterationsPerOperation);
-                }
-                finally
-                {
-                    semaphore.Release();
-                }
-            })
-            .ToList();
-        await Task.WhenAll(thrTasks);
-        thrStopwatch.Stop();
-
-        totalStopwatch.Stop();
-
-        return Ok(new
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            parameters = new
-            {
-                operationCount,
-                maxConcurrency,
-                iterationsPerOperation
-            },
-            results = new
-            {
-                sequential = new
-                {
-                    milliseconds = seqStopwatch.ElapsedMilliseconds,
-                    description = "Each operation waited for previous to complete"
-                },
-                parallel = new
-                {
-                    milliseconds = parStopwatch.ElapsedMilliseconds,
-                    speedup = $"{seqStopwatch.ElapsedMilliseconds / (double)parStopwatch.ElapsedMilliseconds:F1}x",
-                    description = "All operations ran concurrently"
-                },
-                throttled = new
-                {
-                    milliseconds = thrStopwatch.ElapsedMilliseconds,
-                    speedup = $"{seqStopwatch.ElapsedMilliseconds / (double)thrStopwatch.ElapsedMilliseconds:F1}x",
-                    description = $"Max {maxConcurrency} operations ran concurrently"
-                }
-            },
-            totalElapsedMilliseconds = totalStopwatch.ElapsedMilliseconds,
-            recommendation = operationCount <= maxConcurrency
-                ? "For this count, parallel and throttled have similar performance"
-                : $"Throttled is slower than parallel but safer for resource limits"
-        });
+            return ClientCancelled();
+        }
     }
+
+    private async Task<List<OperationResult>> RunSequentialAsync(int count, int iterations, CancellationToken cancellationToken)
+    {
+        var results = new List<OperationResult>(count);
+        for (var number = 1; number <= count; number++)
+        {
+            // The next operation does not start until this one finishes.
+            results.Add(await RunOperationAsync(number, iterations, cancellationToken));
+        }
+
+        return results;
+    }
+
+    private Task<OperationResult[]> RunParallelAsync(int count, int iterations, CancellationToken cancellationToken)
+    {
+        // ToList starts every operation now. WhenAll then waits for all of them.
+        var tasks = Enumerable.Range(1, count)
+            .Select(number => RunOperationAsync(number, iterations, cancellationToken))
+            .ToList();
+
+        return Task.WhenAll(tasks);
+    }
+
+    private async Task<OperationResult[]> RunThrottledAsync(int count, int maxConcurrency, int iterations, CancellationToken cancellationToken)
+    {
+        using var semaphore = new SemaphoreSlim(maxConcurrency);
+
+        async Task<OperationResult> RunWhenAdmittedAsync(int number)
+        {
+            // Pass the token here too, or queued work would keep waiting after the caller leaves.
+            await semaphore.WaitAsync(cancellationToken);
+            try
+            {
+                return await RunOperationAsync(number, iterations, cancellationToken);
+            }
+            finally
+            {
+                // Release even when the operation fails or is cancelled.
+                semaphore.Release();
+            }
+        }
+
+        // WhenAll finishes only after every task does, so the semaphore is never disposed while in use.
+        return await Task.WhenAll(Enumerable.Range(1, count).Select(RunWhenAdmittedAsync).ToList());
+    }
+
+    private async Task<OperationResult> RunOperationAsync(int number, int iterations, CancellationToken cancellationToken)
+    {
+        var stopwatch = Stopwatch.StartNew();
+        var result = await _mockService.LongRunningOperationWithCancellationTokenAsync(iterations, cancellationToken);
+        stopwatch.Stop();
+
+        _logger.LogInformation("Operation {Number} completed in {ElapsedMs}ms", number, stopwatch.ElapsedMilliseconds);
+        return new OperationResult(number, result, stopwatch.ElapsedMilliseconds);
+    }
+
+    private ObjectResult ClientCancelled()
+    {
+        _logger.LogInformation("Concurrency demo cancelled by the caller");
+        return StatusCode(499, new { error = "Request cancelled by client" });
+    }
+
+    private sealed record OperationResult(int OperationNumber, decimal Result, long ElapsedMilliseconds);
 }

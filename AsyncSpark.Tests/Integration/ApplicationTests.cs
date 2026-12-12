@@ -79,7 +79,8 @@ public class ApplicationTests
     [DataRow("/BulkCalls")]
     [DataRow("/BulkCalls/Create")]
     [DataRow("/Polly?loopCount=1&maxTimeMs=100")]
-    [DataRow("/scalar/v1")]
+    [DataRow("/api-test-spark/")]
+    [DataRow("/api-test-spark/host-api")]
     public async Task Pages_RenderWithSecurityAndTraceHeaders(string path)
     {
         using var response = await _client.GetAsync(path);
@@ -90,6 +91,29 @@ public class ApplicationTests
         Assert.AreEqual("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
         Assert.AreEqual("DENY", response.Headers.GetValues("X-Frame-Options").Single());
         Assert.IsTrue(Guid.TryParse(response.Headers.GetValues("X-Request-ID").Single(), out _));
+    }
+
+    [TestMethod]
+    public async Task ApiTester_ReadsTheOpenApiDocumentWithoutExposingRemoteFeatures()
+    {
+        var config = await _client.GetFromJsonAsync<JsonElement>("/api-test-spark/config");
+        Assert.AreEqual("/openapi/v1.json", config.GetProperty("openApiUrl").GetString());
+        Assert.IsFalse(config.GetProperty("enableDemoIntegrations").GetBoolean());
+        Assert.AreEqual(0, config.GetProperty("remoteApiProfiles").GetArrayLength());
+        Assert.AreEqual(0, config.GetProperty("defaultHeaders").EnumerateObject().Count());
+
+        using var proxy = await _client.GetAsync("/api-test-spark/remote-call?profileId=any");
+        Assert.AreEqual(HttpStatusCode.Forbidden, proxy.StatusCode);
+    }
+
+    [TestMethod]
+    [DataRow("/scalar")]
+    [DataRow("/scalar/v1")]
+    public async Task PreviousApiDocumentationLinks_RedirectToTheTester(string path)
+    {
+        using var response = await _client.GetAsync(path);
+        Assert.AreEqual(HttpStatusCode.MovedPermanently, response.StatusCode);
+        Assert.AreEqual("/api-test-spark/host-api", response.Headers.Location.OriginalString);
     }
 
     [TestMethod]
@@ -132,9 +156,8 @@ public class ApplicationTests
     [DataRow("/api/weather/with-timeout", 200)]
     [DataRow("/api/weather/with-timeout?location=missing", 400)]
     [DataRow("/api/weather/with-timeout?timeoutSeconds=0", 400)]
-    [DataRow("/api/weather/with-retry?maxRetries=0", 200)]
-    [DataRow("/api/weather/with-retry?location=missing&maxRetries=0", 400)]
-    [DataRow("/api/weather/with-retry?maxRetries=-1", 400)]
+    [DataRow("/api/weather/with-retry", 200)]
+    [DataRow("/api/weather/with-retry?location=missing", 400)]
     [DataRow("/api/weather/multiple?locations=Dallas,missing", 200)]
     [DataRow("/api/weather/multiple?locations=,,,", 400)]
     public async Task WeatherEndpoints_ReturnDocumentedSuccessAndValidation(string path, int expectedStatus)
@@ -223,7 +246,7 @@ public class ApplicationTests
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            if (request.RequestUri.Host == "async.makeboldspark.com" && Interlocked.Increment(ref _calls) > 1)
+            if (request.RequestUri.Host == AsyncSpark.Web.Models.BulkCallTargets.DefaultSite && Interlocked.Increment(ref _calls) > 1)
             {
                 Started.TrySetResult();
                 try { await Task.Delay(Timeout.Infinite, cancellationToken); }

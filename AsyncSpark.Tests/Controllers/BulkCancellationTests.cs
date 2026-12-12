@@ -52,7 +52,7 @@ public class BulkCancellationTests
         controller.TempData = new TempDataDictionary(controller.HttpContext, Mock.Of<ITempDataProvider>());
         var actionToken = interruption == "caller" ? cts.Token : default;
         var operation = submitForm
-            ? controller.Create(1, 10, "https://example.test/status", actionToken)
+            ? controller.Create(1, 10, BulkCallTargets.DefaultSite, actionToken)
             : controller.Index(actionToken);
         await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
@@ -88,7 +88,7 @@ public class BulkCancellationTests
         controller.TempData = new TempDataDictionary(controller.HttpContext, Mock.Of<ITempDataProvider>());
 
         var result = submitForm
-            ? await controller.Create(1, 10, "https://example.test/status")
+            ? await controller.Create(1, 10, BulkCallTargets.DefaultSite)
             : await controller.Index();
 
         Assert.AreEqual(499, ((ViewResult)result).StatusCode);

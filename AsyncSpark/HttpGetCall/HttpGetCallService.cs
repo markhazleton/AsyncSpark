@@ -9,6 +9,9 @@ namespace AsyncSpark.HttpGetCall;
 /// </summary>
 public class HttpGetCallService : IHttpGetCallService
 {
+    /// <summary>Name of the HTTP client to configure for this service.</summary>
+    public const string ClientName = "HttpGetCall";
+
     private readonly IHttpClientFactory _clientFactory;
     private readonly ILogger<HttpGetCallService> _logger;
 
@@ -24,9 +27,21 @@ public class HttpGetCallService : IHttpGetCallService
         try
         {
             ct.ThrowIfCancellationRequested();
-            using var httpClient = _clientFactory.CreateClient();
+            using var httpClient = _clientFactory.CreateClient(ClientName);
             using var response = await httpClient.GetAsync(statusCall.StatusPath, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-            response.EnsureSuccessStatusCode();
+            statusCall.StatusCode = (int)response.StatusCode;
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogWarning("GET {Url} returned {StatusCode}", statusCall.StatusPath, statusCall.StatusCode);
+                return statusCall;
+            }
+
+            // A web page has no status payload to parse, so there is no reason to download it.
+            if (response.Content.Headers.ContentType?.MediaType == "text/html")
+            {
+                return statusCall;
+            }
+
             var StatusResults = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             ct.ThrowIfCancellationRequested();
             try
@@ -47,7 +62,7 @@ public class HttpGetCallService : IHttpGetCallService
         }
         catch (Exception ex)
         {
-            _logger.LogCritical("HttpGetCallService:GetAsync:Exception: {ErrorMessage}", ex.Message);
+            _logger.LogError(ex, "GET {Url} failed", statusCall.StatusPath);
         }
         return statusCall;
     }

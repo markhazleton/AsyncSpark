@@ -187,7 +187,7 @@ curl https://localhost:7101/status -k
 Expected: Status information returned
 
 ### Step 2: Check OpenAPI/Swagger documentation
-Navigate to: `https://localhost:7101/scalar/v1`
+Navigate to: `https://localhost:7101/api-test-spark/host-api`
 
 Look for the `/api/remote/Results` endpoint and verify:
 - Method: POST

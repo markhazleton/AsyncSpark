@@ -5,7 +5,7 @@ namespace AsyncSpark.Web.Controllers.Api;
 /// </summary>
 [ApiController]
 [Route("api/cancellation")]
-[Tags("2. Cancellation Patterns")]
+[Tags("2. Cancellation Patterns: Cancellation")]
 public class CancellationPatternsController : ControllerBase
 {
     private readonly ILogger<CancellationPatternsController> _logger;

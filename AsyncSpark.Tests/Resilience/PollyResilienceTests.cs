@@ -1,7 +1,7 @@
 namespace AsyncSpark.Tests.Resilience;
 
 /// <summary>
-/// Tests demonstrating Polly resilience patterns with simulated transient failures
+/// Tests demonstrating Polly v8 resilience pipelines with simulated transient failures
 /// </summary>
 [TestClass]
 public class PollyResilienceTests
@@ -14,7 +14,7 @@ public class PollyResilienceTests
     private async Task<string> TransientFailureService(CancellationToken ct = default)
     {
         _callCount++;
-        await Task.Delay(100, ct); // Simulate network call
+        await Task.Delay(5, ct); // Simulate network call
 
         if (_callCount < 3)
         {
@@ -29,7 +29,7 @@ public class PollyResilienceTests
     /// </summary>
     private async Task<string> PermanentFailureService(CancellationToken ct = default)
     {
-        await Task.Delay(100, ct);
+        await Task.Delay(5, ct);
         throw new HttpRequestException("Permanent failure - service is down");
     }
 
@@ -40,7 +40,7 @@ public class PollyResilienceTests
     }
 
     /// <summary>
-    /// Tests that retry policy succeeds after transient failures
+    /// Tests that a retry strategy succeeds after transient failures
     /// </summary>
     /// <remarks>
     /// **Pattern**: Polly retry with exponential backoff
@@ -50,21 +50,21 @@ public class PollyResilienceTests
     /// **Real-world scenario**: API temporarily returns 503, retrying succeeds
     /// </remarks>
     [TestMethod]
-    public async Task RetryPolicy_SucceedsAfterTransientFailures()
+    public async Task RetryStrategy_SucceedsAfterTransientFailures()
     {
         // Arrange
-        var retryPolicy = Policy
-            .Handle<HttpRequestException>()
-            .WaitAndRetryAsync(
-                retryCount: 3,
-                sleepDurationProvider: retryAttempt => TimeSpan.FromMilliseconds(Math.Pow(2, retryAttempt) * 100),
-                onRetry: (exception, timespan, retryCount, context) =>
-                {
-                    Console.WriteLine($"Retry {retryCount} after {timespan.TotalMilliseconds}ms due to: {exception.Message}");
-                });
+        var pipeline = new ResiliencePipelineBuilder()
+            .AddRetry(new RetryStrategyOptions
+            {
+                ShouldHandle = new PredicateBuilder().Handle<HttpRequestException>(),
+                MaxRetryAttempts = 3,
+                Delay = TimeSpan.FromMilliseconds(20),
+                BackoffType = DelayBackoffType.Exponential
+            })
+            .Build();
 
         // Act
-        var result = await retryPolicy.ExecuteAsync(async () => await TransientFailureService());
+        var result = await pipeline.ExecuteAsync(async token => await TransientFailureService(token));
 
         // Assert
         Assert.AreEqual("Success", result);
@@ -72,7 +72,7 @@ public class PollyResilienceTests
     }
 
     /// <summary>
-    /// Tests that retry policy eventually gives up on permanent failures
+    /// Tests that a retry strategy eventually gives up on permanent failures
     /// </summary>
     /// <remarks>
     /// **Pattern**: Retry exhaustion
@@ -82,34 +82,28 @@ public class PollyResilienceTests
     /// **Real-world scenario**: Service is completely down, retrying won't help
     /// </remarks>
     [TestMethod]
-    public async Task RetryPolicy_GivesUpOnPermanentFailure()
+    public async Task RetryStrategy_GivesUpOnPermanentFailure()
     {
         // Arrange
-        int retryCount = 0;
-        var retryPolicy = Policy
-            .Handle<HttpRequestException>()
-            .WaitAndRetryAsync(
-                retryCount: 3,
-                sleepDurationProvider: retryAttempt => TimeSpan.FromMilliseconds(50),
-                onRetry: (exception, timespan, retry, context) =>
+        var retries = 0;
+        var pipeline = new ResiliencePipelineBuilder()
+            .AddRetry(new RetryStrategyOptions
+            {
+                ShouldHandle = new PredicateBuilder().Handle<HttpRequestException>(),
+                MaxRetryAttempts = 3,
+                Delay = TimeSpan.FromMilliseconds(20),
+                OnRetry = _ =>
                 {
-                    retryCount = retry;
-                    Console.WriteLine($"Retry {retry} failed: {exception.Message}");
-                });
+                    retries++;
+                    return default;
+                }
+            })
+            .Build();
 
         // Act & Assert
-        bool exceptionThrown = false;
-        try
-        {
-            await retryPolicy.ExecuteAsync(async () => await PermanentFailureService());
-        }
-        catch (HttpRequestException)
-        {
-            exceptionThrown = true;
-        }
-
-        Assert.IsTrue(exceptionThrown, "Should have thrown HttpRequestException");
-        Assert.AreEqual(3, retryCount, "Should have retried 3 times before giving up");
+        await Assert.ThrowsExactlyAsync<HttpRequestException>(async () =>
+            await pipeline.ExecuteAsync(async token => await PermanentFailureService(token)));
+        Assert.AreEqual(3, retries, "Should have retried 3 times before giving up");
     }
 
     /// <summary>
@@ -120,111 +114,92 @@ public class PollyResilienceTests
     ///
     /// **What this shows**: Even with retries, cancellation should immediately stop the operation
     ///
-    /// **Important**: Always pass cancellation tokens through retry policies
+    /// **Important**: Always pass cancellation tokens through the pipeline
     /// </remarks>
     [TestMethod]
-    public async Task RetryPolicy_RespectsCancellation()
+    public async Task RetryStrategy_RespectsCancellation()
     {
         // Arrange
-        var cts = new CancellationTokenSource();
-        var retryPolicy = Policy
-            .Handle<HttpRequestException>()
-            .WaitAndRetryAsync(
-                retryCount: 5,
-                sleepDurationProvider: retryAttempt => TimeSpan.FromSeconds(1));
+        using var cts = new CancellationTokenSource();
+        var attempts = 0;
+        var pipeline = new ResiliencePipelineBuilder()
+            .AddRetry(new RetryStrategyOptions
+            {
+                ShouldHandle = new PredicateBuilder().Handle<HttpRequestException>(),
+                MaxRetryAttempts = 5,
+                Delay = TimeSpan.FromMinutes(1),
+                OnRetry = _ =>
+                {
+                    cts.Cancel(); // Cancel as the first backoff begins
+                    return default;
+                }
+            })
+            .Build();
 
         // Act & Assert
-        cts.CancelAfter(150); // Cancel after first attempt
-
-        bool exceptionThrown = false;
-        try
-        {
-            await retryPolicy.ExecuteAsync(async (ct) =>
+        await Assert.ThrowsAsync<OperationCanceledException>(async () =>
+            await pipeline.ExecuteAsync(_ =>
             {
-                await Task.Delay(100, ct);
-                throw new HttpRequestException("Simulated failure");
-            }, cts.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            exceptionThrown = true;
-        }
-
-        Assert.IsTrue(exceptionThrown, "Should have thrown OperationCanceledException");
+                attempts++;
+                return ValueTask.FromException(new HttpRequestException("Simulated failure"));
+            }, cts.Token));
+        Assert.AreEqual(1, attempts, "Cancellation during backoff must prevent another attempt");
     }
 
     /// <summary>
-    /// Tests timeout policy - operation should fail if it takes too long
+    /// Tests a timeout strategy - operation should fail if it takes too long
     /// </summary>
     /// <remarks>
-    /// **Pattern**: Polly timeout policy
+    /// **Pattern**: Polly timeout strategy
     ///
     /// **What this shows**: How to protect against slow operations with timeouts
     ///
     /// **Real-world scenario**: API is responding but very slowly, timeout prevents tying up resources
     /// </remarks>
     [TestMethod]
-    public async Task TimeoutPolicy_FailsSlowOperations()
+    public async Task TimeoutStrategy_FailsSlowOperations()
     {
         // Arrange
-        var timeoutPolicy = Policy.TimeoutAsync(TimeSpan.FromMilliseconds(200));
+        var pipeline = new ResiliencePipelineBuilder()
+            .AddTimeout(TimeSpan.FromMilliseconds(50))
+            .Build();
 
-        // Act & Assert - Operation takes 500ms, timeout is 200ms
-        bool exceptionThrown = false;
-        try
-        {
-            await timeoutPolicy.ExecuteAsync(async ct =>
-            {
-                await Task.Delay(500, ct); // Cooperate with the timeout policy
-                return "Should not complete";
-            }, CancellationToken.None);
-        }
-        catch (TimeoutRejectedException)
-        {
-            exceptionThrown = true;
-        }
-
-        Assert.IsTrue(exceptionThrown, "Should have thrown TimeoutRejectedException");
+        // Act & Assert - The callback must observe the pipeline's token for the timeout to stop it
+        await Assert.ThrowsExactlyAsync<TimeoutRejectedException>(async () =>
+            await pipeline.ExecuteAsync(async token => await Task.Delay(Timeout.Infinite, token)));
     }
 
     /// <summary>
-    /// Tests combining retry and timeout policies
+    /// Tests combining retry and timeout strategies
     /// </summary>
     /// <remarks>
-    /// **Pattern**: Policy wrap (combining multiple policies)
+    /// **Pattern**: Resilience pipeline (replaces the v7 policy wrap)
     ///
     /// **What this shows**: How to combine retry and timeout for robust error handling
     ///
     /// **Real-world scenario**: Retry transient failures, but timeout each attempt
     /// </remarks>
     [TestMethod]
-    public async Task CombinedPolicy_RetryWithTimeout()
+    public async Task Pipeline_RetryWithTimeout()
     {
-        // Arrange
-        int attemptCount = 0;
-        var timeoutPolicy = Policy.TimeoutAsync(TimeSpan.FromMilliseconds(300));
-        var retryPolicy = Policy
-            .Handle<Exception>()
-            .WaitAndRetryAsync(
-                retryCount: 2,
-                sleepDurationProvider: retryAttempt => TimeSpan.FromMilliseconds(100),
-                onRetry: (exception, timespan, retry, context) =>
-                {
-                    Console.WriteLine($"Retry {retry} after: {exception.Message}");
-                });
-
-        // Wrap timeout inside retry
-        var combinedPolicy = Policy.WrapAsync(retryPolicy, timeoutPolicy);
-
-        // Act - Fast enough to succeed on retry
-        var result = await combinedPolicy.ExecuteAsync(async () =>
-        {
-            attemptCount++;
-            await Task.Delay(100);
-
-            if (attemptCount < 2)
+        // Arrange - Strategies run in the order added, so the timeout applies to each attempt
+        var attempts = 0;
+        var pipeline = new ResiliencePipelineBuilder()
+            .AddRetry(new RetryStrategyOptions
             {
-                throw new HttpRequestException($"Transient failure {attemptCount}");
+                ShouldHandle = new PredicateBuilder().Handle<TimeoutRejectedException>(),
+                MaxRetryAttempts = 2,
+                Delay = TimeSpan.FromMilliseconds(10)
+            })
+            .AddTimeout(TimeSpan.FromMilliseconds(100))
+            .Build();
+
+        // Act - The first attempt hangs, the second completes
+        var result = await pipeline.ExecuteAsync(async token =>
+        {
+            if (++attempts == 1)
+            {
+                await Task.Delay(Timeout.Infinite, token);
             }
 
             return "Success after retry";
@@ -232,7 +207,7 @@ public class PollyResilienceTests
 
         // Assert
         Assert.AreEqual("Success after retry", result);
-        Assert.AreEqual(2, attemptCount);
+        Assert.AreEqual(2, attempts);
     }
 
     /// <summary>
@@ -246,48 +221,36 @@ public class PollyResilienceTests
     /// **Real-world scenario**: Service comes back online, want to avoid retry storm
     /// </remarks>
     [TestMethod]
-    public async Task RetryPolicy_UsesJitterToAvoidThunderingHerd()
+    public async Task RetryStrategy_UsesJitterToAvoidThunderingHerd()
     {
-        // Arrange
-        var random = new Random();
-        var delays = new List<TimeSpan>();
-
-        var retryPolicy = Policy
-            .Handle<HttpRequestException>()
-            .WaitAndRetryAsync(
-                retryCount: 3,
-                sleepDurationProvider: retryAttempt =>
-                {
-                    // Exponential backoff + jitter
-                    var baseDelay = TimeSpan.FromMilliseconds(Math.Pow(2, retryAttempt) * 100);
-                    var jitter = TimeSpan.FromMilliseconds(random.Next(0, 100));
-                    var totalDelay = baseDelay + jitter;
-                    delays.Add(totalDelay);
-                    return totalDelay;
-                });
-
-        // Act
-        try
-        {
-            await retryPolicy.ExecuteAsync(async () =>
+        // Arrange - UseJitter replaces hand-written Random code
+        var firstDelays = new List<TimeSpan>();
+        var pipeline = new ResiliencePipelineBuilder()
+            .AddRetry(new RetryStrategyOptions
             {
-                await Task.Delay(10);
-                throw new HttpRequestException("Keep failing");
-            });
-        }
-        catch
+                ShouldHandle = new PredicateBuilder().Handle<HttpRequestException>(),
+                MaxRetryAttempts = 1,
+                Delay = TimeSpan.FromMilliseconds(10),
+                BackoffType = DelayBackoffType.Exponential,
+                UseJitter = true,
+                OnRetry = args =>
+                {
+                    firstDelays.Add(args.RetryDelay);
+                    return default;
+                }
+            })
+            .Build();
+
+        // Act - Simulate 10 clients that all fail at the same moment
+        for (var client = 0; client < 10; client++)
         {
-            // Expected to fail
+            await Assert.ThrowsExactlyAsync<HttpRequestException>(async () =>
+                await pipeline.ExecuteAsync(_ => ValueTask.FromException(new HttpRequestException("Keep failing"))));
         }
 
-        // Assert - Delays should have jitter (not be exactly powers of 2)
-        Assert.AreEqual(3, delays.Count);
-        Assert.IsTrue(delays[0].TotalMilliseconds >= 200); // 2^1 * 100 + jitter
-        Assert.IsTrue(delays[1].TotalMilliseconds >= 400); // 2^2 * 100 + jitter
-        Assert.IsTrue(delays[2].TotalMilliseconds >= 800); // 2^3 * 100 + jitter
-
-        // Each delay should be slightly different due to jitter
-        Console.WriteLine($"Delays with jitter: {string.Join(", ", delays.Select(d => $"{d.TotalMilliseconds}ms"))}");
+        // Assert - Without jitter all 10 delays would be identical
+        Assert.HasCount(10, firstDelays);
+        Assert.IsGreaterThan(1, firstDelays.Distinct().Count());
     }
 
     /// <summary>
@@ -301,33 +264,26 @@ public class PollyResilienceTests
     /// **Real-world scenario**: Retry 500 errors but not 400 errors
     /// </remarks>
     [TestMethod]
-    public async Task RetryPolicy_OnlyRetriesSpecificExceptions()
+    public async Task RetryStrategy_OnlyRetriesSpecificExceptions()
     {
         // Arrange
-        int attemptCount = 0;
-        var retryPolicy = Policy
-            .Handle<HttpRequestException>() // Only retry HttpRequestException
-            .WaitAndRetryAsync(
-                retryCount: 3,
-                sleepDurationProvider: retryAttempt => TimeSpan.FromMilliseconds(50));
-
-        // Act & Assert - Throw ArgumentException (not retried)
-        bool exceptionThrown = false;
-        try
-        {
-            await retryPolicy.ExecuteAsync(async () =>
+        var attempts = 0;
+        var pipeline = new ResiliencePipelineBuilder()
+            .AddRetry(new RetryStrategyOptions
             {
-                attemptCount++;
-                await Task.Delay(10);
-                throw new ArgumentException("Validation error - should not retry");
-            });
-        }
-        catch (ArgumentException)
-        {
-            exceptionThrown = true;
-        }
+                ShouldHandle = new PredicateBuilder().Handle<HttpRequestException>(),
+                MaxRetryAttempts = 3,
+                Delay = TimeSpan.FromMilliseconds(10)
+            })
+            .Build();
 
-        Assert.IsTrue(exceptionThrown, "Should have thrown ArgumentException");
-        Assert.AreEqual(1, attemptCount, "Should not retry ArgumentException, only tried once");
+        // Act & Assert - ArgumentException is not transient
+        await Assert.ThrowsExactlyAsync<ArgumentException>(async () =>
+            await pipeline.ExecuteAsync(_ =>
+            {
+                attempts++;
+                return ValueTask.FromException(new ArgumentException("Validation error - should not retry"));
+            }));
+        Assert.AreEqual(1, attempts, "Should not retry ArgumentException, only tried once");
     }
 }

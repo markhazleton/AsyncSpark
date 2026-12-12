@@ -1,6 +1,7 @@
 global using AsyncSpark.Models;
 global using AsyncSpark.Services;
 global using AsyncSpark.Web.Extensions;
+global using AsyncSpark.Web.Logging;
 global using AsyncSpark.Web.Middleware;
 global using AsyncSpark.Web.Models;
 global using AsyncSpark.Web.Services;
@@ -10,8 +11,6 @@ global using Microsoft.Extensions.DependencyInjection.Extensions;
 global using AsyncSpark.Weather.Interfaces;
 global using AsyncSpark.Weather.Models;
 global using AsyncSpark.Weather.Services;
-global using Polly;
-global using Polly.Retry;
 global using System.Diagnostics;
 global using System.Globalization;
 global using System.Net;

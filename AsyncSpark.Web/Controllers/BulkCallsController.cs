@@ -38,8 +38,8 @@ public class BulkCallsController : BaseController
     /// <param name="endpoint">The endpoint URL.</param>
     /// <param name="cancellationToken">Cancellation token for the complete batch.</param>
     /// <returns>A list of HTTP GET call results.</returns>
-    private async Task<List<HttpGetCallResults>> CallEndpointMultipleTimes(int maxThreads = 1, int iterationCount = 10,
-        string endpoint = "https://async.makeboldspark.com/status", CancellationToken cancellationToken = default)
+    private async Task<List<HttpGetCallResults>> CallEndpointMultipleTimes(string endpoint, int maxThreads,
+        int iterationCount, CancellationToken cancellationToken)
     {
         using var semaphore = new SemaphoreSlim(maxThreads);
         using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(2), _timeProvider);
@@ -92,7 +92,8 @@ public class BulkCallsController : BaseController
     {
         try
         {
-            var results = await CallEndpointMultipleTimes(cancellationToken: cancellationToken);
+            BulkCallTargets.TryGetUrl(BulkCallTargets.DefaultSite, out var url);
+            var results = await CallEndpointMultipleTimes(url, maxThreads: 1, iterationCount: 10, cancellationToken);
             return View(results);
         }
         catch (OperationCanceledException)
@@ -115,51 +116,55 @@ public class BulkCallsController : BaseController
     }
 
     // GET: BulkCallsController/Create
-    /// <summary>
-    /// Action method for creating a new bulk call test.
-    /// </summary>
-    /// <returns>The create view.</returns>
-    public ActionResult Create()
-    {
-        ViewBag.MaxThreads = 5;
-        ViewBag.IterationCount = 10;
-        ViewBag.Endpoint = "https://async.makeboldspark.com/status";
-        return View();
-    }
+    /// <summary>Shows the form for a new batch.</summary>
+    public ActionResult Create() => CreateForm(BulkCallTargets.DefaultSite, 5, 10);
 
-    // POST: BulkCallsController/Create
-    /// <summary>
-    /// Action method for handling the form submission to create a new bulk call test.
-    /// </summary>
-    /// <param name="maxThreads">The maximum number of concurrent threads.</param>
-    /// <param name="iterationCount">The number of iterations.</param>
-    /// <param name="endpoint">The endpoint URL.</param>
-    /// <param name="cancellationToken">Stops waiting and in-flight work for the HTTP request.</param>
-    /// <returns>Redirects after success, or renders an interrupted batch without partial results using status 408/499.</returns>
+    /// <summary>Runs one batch against an approved site and shows that batch's results.</summary>
+    /// <param name="maxThreads">Calls allowed in flight at once.</param>
+    /// <param name="iterationCount">Total calls to make.</param>
+    /// <param name="site">A site name from <see cref="BulkCallTargets.Sites"/>.</param>
+    /// <param name="cancellationToken">Cancels the batch.</param>
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<ActionResult> Create(int maxThreads, int iterationCount, string endpoint, CancellationToken cancellationToken = default)
+    public async Task<ActionResult> Create(int maxThreads, int iterationCount, string? site, CancellationToken cancellationToken = default)
     {
+        // The form's own limits are only hints. Anyone can post other values, so check them here.
+        if (!BulkCallTargets.TryGetUrl(site, out var url))
+        {
+            ModelState.AddModelError(nameof(site), "Choose a site from the list.");
+        }
+        if (maxThreads is < 1 or > BulkCallTargets.MaxThreads)
+        {
+            ModelState.AddModelError(nameof(maxThreads), $"Concurrent calls must be between 1 and {BulkCallTargets.MaxThreads}.");
+        }
+        if (iterationCount is < 1 or > BulkCallTargets.MaxIterations)
+        {
+            ModelState.AddModelError(nameof(iterationCount), $"Total calls must be between 1 and {BulkCallTargets.MaxIterations}.");
+        }
+        if (!ModelState.IsValid)
+        {
+            var form = CreateForm(BulkCallTargets.DefaultSite, 5, 10);
+            form.StatusCode = StatusCodes.Status400BadRequest;
+            return form;
+        }
+
         try
         {
-            if (string.IsNullOrEmpty(endpoint))
-            {
-                endpoint = "https://async.makeboldspark.com/status";
-            }
-
-            var results = await CallEndpointMultipleTimes(maxThreads, iterationCount, endpoint, cancellationToken);
-            TempData["BulkCallSuccess"] = $"Successfully completed {results.Count} API calls out of {iterationCount} requested";
-            return RedirectToAction(nameof(Index));
+            var results = await CallEndpointMultipleTimes(url, maxThreads, iterationCount, cancellationToken);
+            // Render directly: redirecting to Index would discard these results and start another batch.
+            return View(nameof(Index), results);
         }
         catch (OperationCanceledException)
         {
             return InterruptedBatch(cancellationToken);
         }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error performing bulk calls");
-            TempData["BulkCallError"] = $"Error: {ex.Message}";
-            return RedirectToAction(nameof(Index));
-        }
+    }
+
+    private ViewResult CreateForm(string site, int maxThreads, int iterationCount)
+    {
+        ViewBag.Site = site;
+        ViewBag.MaxThreads = maxThreads;
+        ViewBag.IterationCount = iterationCount;
+        return View(nameof(Create));
     }
 }

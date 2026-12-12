@@ -13,6 +13,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 builder.Logging.AddDebug();
+// The weather provider takes its key in the URL, and the HTTP library logs full URLs.
+builder.Services.AddLogRedaction("OpenWeatherMapApiKey");
+// That library also saves each URL, key included, to a file when this is set. Keep it off everywhere,
+// including servers that still set it in their environment.
+builder.Configuration["CsvOutputFolder"] = string.Empty;
 
 // Add services to the container.
 builder.Services.AddControllers();
@@ -29,11 +34,15 @@ builder.Services.AddHttpClientUtility(options =>
     options.EnableCaching = true;
     options.EnableTelemetry = true;
     options.UseNewtonsoftJson = true;
-});
+    // EnableResilience stays off: AddProviderResilience owns retries, and stacked handlers multiply attempts.
+}, client => client.AddProviderResilience());
+
+// Explicit Polly v8 pipeline for the interactive demo page
+builder.Services.AddPollyDemoPipeline();
 
 builder.Services.AddBootswatchThemeSwitcher();
 
-// Configure HttpClient with default timeout and retry policies
+// Configure HttpClient with a default timeout
 builder.Services.AddHttpClient("default", client =>
 {
   client.Timeout = TimeSpan.FromSeconds(30);
@@ -55,7 +64,7 @@ builder.Services.AddHealthChecks()
     .AddCheck("Memory Cache", () => HealthCheckResult.Healthy("Memory cache is configured"));
 
 builder.Services.TryAddSingleton<IMemoryCacheManager, MemoryCacheManager>();
-builder.Services.AddCustomScalar();
+builder.Services.AddApiDocumentation();
 builder.Services.AddMarkdown();
 builder.Services.AddSession(options =>
 {
@@ -72,6 +81,10 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 
 builder.Services.AddMvc();
 
+// The bulk demo may only reach its approved sites, so a redirect must not lead it elsewhere.
+builder.Services.AddHttpClient(HttpGetCallService.ClientName)
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+
 // Register HttpGetCallService with proper DI
 builder.Services.AddScoped<IHttpGetCallService>(serviceProvider =>
 {
@@ -84,7 +97,7 @@ builder.Services.AddScoped<IHttpGetCallService>(serviceProvider =>
 });
 
 // Register AsyncSpark.Weather service using WebSpark.HttpClientUtility
-// Caching, telemetry, and resilience are handled by the HttpClientUtility decorator stack
+// Caching and telemetry are handled by the HttpClientUtility decorator stack; resilience by its HTTP client
 builder.Services.AddScoped<IWeatherService>(serviceProvider =>
 {
     string apiKey = builder.Configuration["OpenWeatherMapApiKey"] ?? "KEYMISSING";
@@ -148,8 +161,8 @@ app.UseSession();
 app.MapGet("/", () => Results.Redirect("/Home/Index", permanent: false))
    .ExcludeFromDescription();
 
-// Add Scalar API documentation
-app.UseCustomScalar();
+// OpenAPI document and interactive API tester
+app.UseApiDocumentation();
 
 // Map all controllers — attribute-routed API controllers and convention-routed MVC controllers
 app.MapControllers();

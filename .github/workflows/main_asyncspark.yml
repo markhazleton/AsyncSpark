@@ -1,7 +1,4 @@
-# Docs for the Azure Web Apps Deploy action: https://github.com/Azure/webapps-deploy
-# More GitHub Actions for Azure: https://github.com/Azure/actions
-
-name: Build and deploy ASP.Net Core app to Azure Web App - AsyncSpark
+name: Build, test, and package AsyncSpark
 
 on:
   push:
@@ -25,7 +22,7 @@ jobs:
       - name: Set up .NET Core
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: "10.x"
+          dotnet-version: "11.x"
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -62,47 +59,19 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: dotnet publish
+      - name: Create publish ZIP for manual VM deployment
         if: github.event_name != 'pull_request'
-        run: dotnet publish AsyncSpark.Web/AsyncSpark.Web.csproj -c Release --no-build --no-restore -o ./publish
+        shell: pwsh
+        run: ./.github/scripts/publish-zip.ps1 -NoBuild
 
-      - name: Upload artifact for deployment job
+      - name: Upload publish ZIP
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: .net-app
-          path: ./publish
-          retention-days: 1
-
-  deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    needs: build
-    environment:
-      name: "Production"
-      url: ${{ steps.deploy-to-webapp.outputs.webapp-url }}
-    permissions:
-      id-token: write #This is required for requesting the JWT
-      contents: read #This is required for actions/checkout
-
-    steps:
-      - name: Download artifact from build job
-        uses: actions/download-artifact@v4
-        with:
-          name: .net-app
-
-      - name: Login to Azure
-        uses: azure/login@v2
-        with:
-          client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_EFF4A27D9C8F4DE392E3495A7CFAE59D }}
-          tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_EF3B17855DF24F6A828600FB231B129A }}
-          subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_68F583C7AF7B4104A4B450D6DC8D5007 }}
-
-      - name: Deploy to Azure Web App
-        id: deploy-to-webapp
-        uses: azure/webapps-deploy@v3
-        with:
-          app-name: "AsyncSpark"
-          slot-name: "Production"
-          package: .
+          name: AsyncSpark.Web-publish
+          path: |
+            ./artifacts/AsyncSpark.Web.zip
+            ./artifacts/AsyncSpark.Web.zip.sha256
+          if-no-files-found: error
+          retention-days: 7
 

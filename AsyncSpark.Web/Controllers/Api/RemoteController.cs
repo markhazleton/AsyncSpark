@@ -6,7 +6,7 @@ namespace AsyncSpark.Web.Controllers.Api;
 [ApiController]
 [Route("api/remote")]
 [Consumes("application/json")]
-[Tags("4. Resilience & Timeouts")]
+[Tags("4. Resilience & Timeouts: Remote")]
 public class RemoteController : BaseApiController
 {
     private readonly ILogger<RemoteController> _logger;
@@ -83,6 +83,7 @@ public class RemoteController : BaseApiController
     ///
     /// **Returns**:
     /// - 200: Operation completed within timeout
+    /// - 400: LoopCount is outside 0-1000, or MaxTimeMS is outside 1-5000
     /// - 408: Operation exceeded timeout (Request Timeout)
     /// - 500: Other errors
     ///
@@ -91,6 +92,7 @@ public class RemoteController : BaseApiController
     /// <response code="200">Request processed successfully.</response>
     /// <response code="408">Request Timeout.</response>
     [ProducesResponseType(typeof(MockResults), 200)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), 400)]
     [ProducesResponseType(typeof(MockResults), 408)]
     [ProducesResponseType(typeof(MockResults), 499)]
     [Consumes("application/json")]

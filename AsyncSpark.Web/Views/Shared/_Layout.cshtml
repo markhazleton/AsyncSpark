@@ -21,7 +21,7 @@
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="AsyncSpark — Make Bold Spark .NET 10 reference implementation for async/await, Polly resilience, and WebSpark libraries.">
+    <meta name="description" content="AsyncSpark — Make Bold Spark .NET 11 reference implementation for async/await, Polly resilience, and WebSpark libraries.">
     <meta name="author" content="Mark Hazleton, Make Bold Solutions">
     <title>@ViewData["Title"] - AsyncSpark · Make Bold Spark</title>
 
@@ -112,7 +112,7 @@
             </ul>
             <div class="d-flex flex-wrap align-items-center gap-2 mt-3 mt-lg-0">
                 <bootswatch-theme-switcher />
-                <a class="btn btn-primary btn-sm px-3 py-2" href="/scalar/v1">
+                <a class="btn btn-primary btn-sm px-3 py-2" href="/api-test-spark/host-api">
                     <i class="bi bi-braces me-1"></i>API Docs
                 </a>
             </div>
@@ -137,52 +137,6 @@
 
 @RenderSection("Scripts", required: false)
 
-    <!-- Display TempData messages as toast notifications -->
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            @if (TempData["BulkCallSuccess"] != null)
-            {
-                <text>
-                    if (window.toastr) {
-                        const successOpId = window.asyncStats ? window.asyncStats.startOperation('Bulk API Test') : null;
-
-                        toastr.success('@TempData["BulkCallSuccess"]', 'Success', {
-                            closeButton: true,
-                            progressBar: true,
-                            timeOut: 5000
-                        });
-
-                        if (window.asyncStats && successOpId) {
-                            setTimeout(() => {
-                                window.asyncStats.completeOperation(successOpId, true, '@TempData["BulkCallSuccess"]');
-                            }, 500);
-                        }
-                    }
-                </text>
-            }
-
-            @if (TempData["BulkCallError"] != null)
-            {
-                <text>
-                    if (window.toastr) {
-                        const errorOpId = window.asyncStats ? window.asyncStats.startOperation('Bulk API Test') : null;
-
-                        toastr.error('@TempData["BulkCallError"]', 'Error', {
-                            closeButton: true,
-                            progressBar: true,
-                            timeOut: 8000
-                        });
-
-                        if (window.asyncStats && errorOpId) {
-                            setTimeout(() => {
-                                window.asyncStats.completeOperation(errorOpId, false, '@TempData["BulkCallError"]');
-                            }, 500);
-                        }
-                    }
-                </text>
-            }
-        });
-    </script>
 </body>
 
 </html>
