@@ -1,6 +1,7 @@
 global using AsyncSpark.Models;
 global using AsyncSpark.Services;
 global using AsyncSpark.Web.Extensions;
+global using AsyncSpark.Web.Logging;
 global using AsyncSpark.Web.Middleware;
 global using AsyncSpark.Web.Models;
 global using AsyncSpark.Web.Services;

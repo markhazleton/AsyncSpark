@@ -34,7 +34,14 @@
                     </a>
                 </div>
                 <p class="text-muted mb-4">
-                    View the results of multiple asynchronous API calls executed in parallel
+                    @if (Model?.FirstOrDefault() is { } first)
+                    {
+                        <text>@Model.Count() calls to <strong>@first.StatusPath</strong>. Times run until the site starts to respond.</text>
+                    }
+                    else
+                    {
+                        <text>View the results of multiple asynchronous API calls executed in parallel</text>
+                    }
                 </p>
 
                 <div class="table-responsive">
@@ -47,6 +54,7 @@
                                         <span>@Html.DisplayNameFor(model => model.Iteration)</span>
                                     </div>
                                 </th>
+                                <th scope="col">Status</th>
                                 <th scope="col">
                                     <div class="d-flex align-items-center">
                                         <i class="bi bi-stopwatch me-2 text-primary"></i>
@@ -69,6 +77,16 @@
                                     <tr class="align-middle">
                                         <td>
                                             <span class="badge rounded-pill bg-primary">@item.Iteration</span>
+                                        </td>
+                                        <td>
+                                            @if (item.StatusCode is >= 200 and < 300)
+                                            {
+                                                <span class="badge bg-success">@item.StatusCode</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-danger">@(item.StatusCode?.ToString() ?? "No response")</span>
+                                            }
                                         </td>
                                         <td>
                                             <div class="d-flex align-items-center">
@@ -99,7 +117,7 @@
                             else
                             {
                                 <tr>
-                                    <td colspan="3" class="text-center p-5">
+                                    <td colspan="4" class="text-center p-5">
                                         <i class="bi bi-info-circle fs-1 text-muted mb-3"></i>
                                         <p>No data available. Click 'Run New Test' to generate bulk API call results.</p>
                                     </td>

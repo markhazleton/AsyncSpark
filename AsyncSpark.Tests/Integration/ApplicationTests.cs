@@ -246,7 +246,7 @@ public class ApplicationTests
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            if (request.RequestUri.Host == "async.makeboldspark.com" && Interlocked.Increment(ref _calls) > 1)
+            if (request.RequestUri.Host == AsyncSpark.Web.Models.BulkCallTargets.DefaultSite && Interlocked.Increment(ref _calls) > 1)
             {
                 Started.TrySetResult();
                 try { await Task.Delay(Timeout.Infinite, cancellationToken); }

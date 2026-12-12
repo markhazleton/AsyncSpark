@@ -96,7 +96,9 @@ Understand the performance implications of sequential vs parallel execution.
 - Throttled: `SemaphoreSlim` = controlled concurrency for resource limits
 - Choose based on: Are operations independent? Are there resource limits?
 
-The `/BulkCalls` demo passes request cancellation and its two-second batch deadline through
+The `/BulkCalls` demo calls only the sites listed in
+[BulkCallTargets.cs](../../AsyncSpark.Web/Models/BulkCallTargets.cs). The form sends a site name, not a
+URL; the server checks it and the call limits, and redirects are not followed. The demo passes request cancellation and its two-second batch deadline through
 semaphore admission, HTTP calls, and response-body reads. It awaits all started calls before
 disposing the semaphore and cancellation sources. An interrupted batch renders an empty results
 view with a clear message: 408 for the deadline, or 499 for caller cancellation (which takes

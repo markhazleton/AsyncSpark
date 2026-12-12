@@ -32,5 +32,7 @@ public class HttpGetCallResults
     public long ElapsedMilliseconds { get; set; }
     public int Iteration { get; set; }
     public string StatusPath { get; set; }
+    /// <summary>HTTP status returned by the site, or null when no response arrived.</summary>
+    public int? StatusCode { get; set; }
     public dynamic? StatusResults { get; set; }
 }

@@ -507,7 +507,7 @@
             <param name="httpClientFactory">Factory-managed transport.</param>
             <param name="timeProvider">Clock used by the batch deadline.</param>
         </member>
-        <member name="M:AsyncSpark.Web.Controllers.BulkCallsController.CallEndpointMultipleTimes(System.Int32,System.Int32,System.String,System.Threading.CancellationToken)">
+        <member name="M:AsyncSpark.Web.Controllers.BulkCallsController.CallEndpointMultipleTimes(System.String,System.Int32,System.Int32,System.Threading.CancellationToken)">
             <summary>
             Calls the specified endpoint multiple times asynchronously.
             </summary>
@@ -525,20 +525,14 @@
             <returns>The completed results, or an empty results view with status 408/499 for an interrupted batch.</returns>
         </member>
         <member name="M:AsyncSpark.Web.Controllers.BulkCallsController.Create">
-            <summary>
-            Action method for creating a new bulk call test.
-            </summary>
-            <returns>The create view.</returns>
+            <summary>Shows the form for a new batch.</summary>
         </member>
         <member name="M:AsyncSpark.Web.Controllers.BulkCallsController.Create(System.Int32,System.Int32,System.String,System.Threading.CancellationToken)">
-            <summary>
-            Action method for handling the form submission to create a new bulk call test.
-            </summary>
-            <param name="maxThreads">The maximum number of concurrent threads.</param>
-            <param name="iterationCount">The number of iterations.</param>
-            <param name="endpoint">The endpoint URL.</param>
-            <param name="cancellationToken">Stops waiting and in-flight work for the HTTP request.</param>
-            <returns>Redirects after success, or renders an interrupted batch without partial results using status 408/499.</returns>
+            <summary>Runs one batch against an approved site and shows that batch's results.</summary>
+            <param name="maxThreads">Calls allowed in flight at once.</param>
+            <param name="iterationCount">Total calls to make.</param>
+            <param name="site">A site name from <see cref="P:AsyncSpark.Web.Models.BulkCallTargets.Sites"/>.</param>
+            <param name="cancellationToken">Cancels the batch.</param>
         </member>
         <member name="T:AsyncSpark.Web.Controllers.HomeController">
             <summary>
@@ -759,6 +753,229 @@
             <param name="services">The application services.</param>
             <returns>The same collection for chaining.</returns>
         </member>
+        <member name="T:AsyncSpark.Web.Logging.RedactingLoggerFactory">
+            <summary>
+            Masks credentials in every log entry before any provider sees it. Wrapping the factory covers
+            third-party libraries as well as this application's own code.
+            </summary>
+            <param name="inner">The factory that owns the configured providers and filters.</param>
+            <param name="redactor">Finds and masks credentials.</param>
+        </member>
+        <member name="M:AsyncSpark.Web.Logging.RedactingLoggerFactory.#ctor(Microsoft.Extensions.Logging.ILoggerFactory,AsyncSpark.Web.Logging.SecretRedactor)">
+            <summary>
+            Masks credentials in every log entry before any provider sees it. Wrapping the factory covers
+            third-party libraries as well as this application's own code.
+            </summary>
+            <param name="inner">The factory that owns the configured providers and filters.</param>
+            <param name="redactor">Finds and masks credentials.</param>
+        </member>
+        <member name="M:AsyncSpark.Web.Logging.RedactingLoggerFactory.CreateLogger(System.String)">
+            <inheritdoc />
+        </member>
+        <member name="M:AsyncSpark.Web.Logging.RedactingLoggerFactory.AddProvider(Microsoft.Extensions.Logging.ILoggerProvider)">
+            <inheritdoc />
+        </member>
+        <member name="M:AsyncSpark.Web.Logging.RedactingLoggerFactory.Dispose">
+            <inheritdoc />
+        </member>
+        <member name="T:AsyncSpark.Web.Logging.RedactingLoggerFactory.RedactedState">
+            <summary>Structured log values with credentials masked in both the message and the properties.</summary>
+        </member>
+        <member name="M:AsyncSpark.Web.Logging.RedactingLoggerFactory.RedactedState.#ctor(System.String,System.Collections.Generic.KeyValuePair{System.String,System.Object}[])">
+            <summary>Structured log values with credentials masked in both the message and the properties.</summary>
+        </member>
+        <member name="T:AsyncSpark.Web.Logging.RedactingLoggerFactory.RedactedException">
+            <summary>Stands in for an exception whose text contains a credential.</summary>
+        </member>
+        <member name="M:AsyncSpark.Web.Logging.RedactingLoggerFactory.RedactedException.#ctor(System.String,System.String,System.String)">
+            <summary>Stands in for an exception whose text contains a credential.</summary>
+        </member>
+        <member name="T:AsyncSpark.Web.Logging.RedactingLoggingExtensions">
+            <summary>Registers credential redaction for application logging.</summary>
+        </member>
+        <member name="M:AsyncSpark.Web.Logging.RedactingLoggingExtensions.AddLogRedaction(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.String[])">
+            <summary>Wraps the logger factory so that credentials are masked for every provider.</summary>
+            <param name="services">The application services, after logging has been registered.</param>
+            <param name="secretKeys">Configuration keys whose values must never be logged.</param>
+            <returns>The same collection for chaining.</returns>
+        </member>
+        <member name="T:AsyncSpark.Web.Logging.SecretRedactor">
+            <summary>Removes credentials from text before it is logged.</summary>
+        </member>
+        <member name="F:AsyncSpark.Web.Logging.SecretRedactor.Mask">
+            <summary>The text written in place of a credential.</summary>
+        </member>
+        <member name="M:AsyncSpark.Web.Logging.SecretRedactor.#ctor(System.Collections.Generic.IEnumerable{System.String})">
+            <summary>Creates a redactor for known secret values and common credential formats.</summary>
+            <param name="secrets">Configured secret values, matched anywhere in raw or URL-encoded form.</param>
+        </member>
+        <member name="M:AsyncSpark.Web.Logging.SecretRedactor.Redact(System.String)">
+            <summary>Returns the text with credentials masked, or the same instance when there are none.</summary>
+            <param name="text">The text about to be logged.</param>
+        </member>
+        <member name="M:AsyncSpark.Web.Logging.SecretRedactor.QueryCredential">
+            <remarks>
+            Pattern:<br/>
+            <code>([?&amp;](?:appid|api[_-]?key|key|access_token|refresh_token|token|client_secret|password|sig|signature)=)[^&amp;\s"'#]+</code><br/>
+            Options:<br/>
+            <code>RegexOptions.IgnoreCase | RegexOptions.CultureInvariant</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ 1st capture group.<br/>
+                ○ Match a character in the set [&amp;?].<br/>
+                ○ Match with 8 alternative expressions.<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match a character in the set [Aa].<br/>
+                        ○ Match with 2 alternative expressions.<br/>
+                            ○ Match a sequence of expressions.<br/>
+                                ○ Match a character in the set [Pp] exactly 2 times.<br/>
+                                ○ Match a character in the set [Ii].<br/>
+                                ○ Match a character in the set [Dd].<br/>
+                            ○ Match a sequence of expressions.<br/>
+                                ○ Match a character in the set [Pp].<br/>
+                                ○ Match a character in the set [Ii].<br/>
+                                ○ Match a character in the set [\-_] atomically, optionally.<br/>
+                                ○ Match a character in the set [Kk\u212A].<br/>
+                                ○ Match a character in the set [Ee].<br/>
+                                ○ Match a character in the set [Yy].<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match a character in the set [Kk\u212A].<br/>
+                        ○ Match a character in the set [Ee].<br/>
+                        ○ Match a character in the set [Yy].<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match a character in the set [Aa].<br/>
+                        ○ Match a character in the set [Cc] exactly 2 times.<br/>
+                        ○ Match a character in the set [Ee].<br/>
+                        ○ Match a character in the set [Ss] exactly 2 times.<br/>
+                        ○ Match '_'.<br/>
+                        ○ Match a character in the set [Tt].<br/>
+                        ○ Match a character in the set [Oo].<br/>
+                        ○ Match a character in the set [Kk\u212A].<br/>
+                        ○ Match a character in the set [Ee].<br/>
+                        ○ Match a character in the set [Nn].<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match a character in the set [Rr].<br/>
+                        ○ Match a character in the set [Ee].<br/>
+                        ○ Match a character in the set [Ff].<br/>
+                        ○ Match a character in the set [Rr].<br/>
+                        ○ Match a character in the set [Ee].<br/>
+                        ○ Match a character in the set [Ss].<br/>
+                        ○ Match a character in the set [Hh].<br/>
+                        ○ Match '_'.<br/>
+                        ○ Match a character in the set [Tt].<br/>
+                        ○ Match a character in the set [Oo].<br/>
+                        ○ Match a character in the set [Kk\u212A].<br/>
+                        ○ Match a character in the set [Ee].<br/>
+                        ○ Match a character in the set [Nn].<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match a character in the set [Tt].<br/>
+                        ○ Match a character in the set [Oo].<br/>
+                        ○ Match a character in the set [Kk\u212A].<br/>
+                        ○ Match a character in the set [Ee].<br/>
+                        ○ Match a character in the set [Nn].<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match a character in the set [Cc].<br/>
+                        ○ Match a character in the set [Ll].<br/>
+                        ○ Match a character in the set [Ii].<br/>
+                        ○ Match a character in the set [Ee].<br/>
+                        ○ Match a character in the set [Nn].<br/>
+                        ○ Match a character in the set [Tt].<br/>
+                        ○ Match '_'.<br/>
+                        ○ Match a character in the set [Ss].<br/>
+                        ○ Match a character in the set [Ee].<br/>
+                        ○ Match a character in the set [Cc].<br/>
+                        ○ Match a character in the set [Rr].<br/>
+                        ○ Match a character in the set [Ee].<br/>
+                        ○ Match a character in the set [Tt].<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match a character in the set [Pp].<br/>
+                        ○ Match a character in the set [Aa].<br/>
+                        ○ Match a character in the set [Ss] exactly 2 times.<br/>
+                        ○ Match a character in the set [Ww].<br/>
+                        ○ Match a character in the set [Oo].<br/>
+                        ○ Match a character in the set [Rr].<br/>
+                        ○ Match a character in the set [Dd].<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match a character in the set [Ss].<br/>
+                        ○ Match a character in the set [Ii].<br/>
+                        ○ Match a character in the set [Gg].<br/>
+                        ○ Optional (greedy).<br/>
+                            ○ Match a character in the set [Nn].<br/>
+                            ○ Match a character in the set [Aa].<br/>
+                            ○ Match a character in the set [Tt].<br/>
+                            ○ Match a character in the set [Uu].<br/>
+                            ○ Match a character in the set [Rr].<br/>
+                            ○ Match a character in the set [Ee].<br/>
+                ○ Match '='.<br/>
+            ○ Match a character in the set [^"#&amp;'\s] atomically at least once.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:AsyncSpark.Web.Logging.SecretRedactor.HeaderCredential">
+            <remarks>
+            Pattern:<br/>
+            <code>(\b(?:authorization|x-api-key|api-key)\s*:\s*(?:(?:bearer|basic)\s+)?)[^\s"',]+</code><br/>
+            Options:<br/>
+            <code>RegexOptions.IgnoreCase | RegexOptions.CultureInvariant</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ 1st capture group.<br/>
+                ○ Match if at a word boundary.<br/>
+                ○ Match with 3 alternative expressions.<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match a character in the set [Aa].<br/>
+                        ○ Match a character in the set [Uu].<br/>
+                        ○ Match a character in the set [Tt].<br/>
+                        ○ Match a character in the set [Hh].<br/>
+                        ○ Match a character in the set [Oo].<br/>
+                        ○ Match a character in the set [Rr].<br/>
+                        ○ Match a character in the set [Ii].<br/>
+                        ○ Match a character in the set [Zz].<br/>
+                        ○ Match a character in the set [Aa].<br/>
+                        ○ Match a character in the set [Tt].<br/>
+                        ○ Match a character in the set [Ii].<br/>
+                        ○ Match a character in the set [Oo].<br/>
+                        ○ Match a character in the set [Nn].<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match a character in the set [Xx].<br/>
+                        ○ Match '-'.<br/>
+                        ○ Match a character in the set [Aa].<br/>
+                        ○ Match a character in the set [Pp].<br/>
+                        ○ Match a character in the set [Ii].<br/>
+                        ○ Match '-'.<br/>
+                        ○ Match a character in the set [Kk\u212A].<br/>
+                        ○ Match a character in the set [Ee].<br/>
+                        ○ Match a character in the set [Yy].<br/>
+                    ○ Match a sequence of expressions.<br/>
+                        ○ Match a character in the set [Aa].<br/>
+                        ○ Match a character in the set [Pp].<br/>
+                        ○ Match a character in the set [Ii].<br/>
+                        ○ Match '-'.<br/>
+                        ○ Match a character in the set [Kk\u212A].<br/>
+                        ○ Match a character in the set [Ee].<br/>
+                        ○ Match a character in the set [Yy].<br/>
+                ○ Match a whitespace character atomically any number of times.<br/>
+                ○ Match ':'.<br/>
+                ○ Match a whitespace character greedily any number of times.<br/>
+                ○ Optional (greedy).<br/>
+                    ○ Match a character in the set [Bb].<br/>
+                    ○ Match with 2 alternative expressions.<br/>
+                        ○ Match a sequence of expressions.<br/>
+                            ○ Match a character in the set [Ee].<br/>
+                            ○ Match a character in the set [Aa].<br/>
+                            ○ Match a character in the set [Rr].<br/>
+                            ○ Match a character in the set [Ee].<br/>
+                            ○ Match a character in the set [Rr].<br/>
+                        ○ Match a sequence of expressions.<br/>
+                            ○ Match a character in the set [Aa].<br/>
+                            ○ Match a character in the set [Ss].<br/>
+                            ○ Match a character in the set [Ii].<br/>
+                            ○ Match a character in the set [Cc].<br/>
+                    ○ Match a whitespace character greedily at least once.<br/>
+            ○ Match a character in the set [^"',\s] atomically at least once.<br/>
+            </code>
+            </remarks>
+        </member>
         <member name="T:AsyncSpark.Web.Middleware.EncodingMiddleware">
             <summary>
             Middleware to ensure proper UTF-8 encoding for all responses
@@ -908,6 +1125,30 @@
             <summary>
             Revision
             </summary>
+        </member>
+        <member name="T:AsyncSpark.Web.Models.BulkCallTargets">
+            <summary>
+            The only sites the public bulk demo may call. Requests carry a site name, never a URL, so a
+            visitor cannot point the server at another host.
+            </summary>
+        </member>
+        <member name="F:AsyncSpark.Web.Models.BulkCallTargets.MaxThreads">
+            <summary>Most calls the demo will have in flight at once.</summary>
+        </member>
+        <member name="F:AsyncSpark.Web.Models.BulkCallTargets.MaxIterations">
+            <summary>Most calls one batch may make.</summary>
+        </member>
+        <member name="P:AsyncSpark.Web.Models.BulkCallTargets.Sites">
+            <summary>Approved site names, in display order.</summary>
+        </member>
+        <member name="P:AsyncSpark.Web.Models.BulkCallTargets.DefaultSite">
+            <summary>The site used when the visitor has not chosen one.</summary>
+        </member>
+        <member name="M:AsyncSpark.Web.Models.BulkCallTargets.TryGetUrl(System.String,System.String@)">
+            <summary>Finds the fixed HTTPS address for an approved site.</summary>
+            <param name="site">The submitted site name.</param>
+            <param name="url">The address to call, or an empty string when the site is not approved.</param>
+            <returns><see langword="true"/> only for an exact match with an approved site.</returns>
         </member>
         <member name="T:AsyncSpark.Web.Models.ErrorViewModel">
             <summary>
@@ -1082,6 +1323,105 @@
         </member>
         <member name="T:Program">
             <summary>Application entry point exposed for host integration tests.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.QueryCredential_0">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the QueryCredential method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.QueryCredential_0.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.QueryCredential_0.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.QueryCredential_0.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.QueryCredential_0.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.QueryCredential_0.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.QueryCredential_0.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.QueryCredential_0.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.QueryCredential_0.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.HeaderCredential_1">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the HeaderCredential method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.HeaderCredential_1.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.HeaderCredential_1.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.HeaderCredential_1.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.HeaderCredential_1.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.HeaderCredential_1.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.HeaderCredential_1.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.HeaderCredential_1.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.HeaderCredential_1.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.Utilities">
+            <summary>Helper methods used by generated <see cref="T:System.Text.RegularExpressions.Regex"/>-derived implementations.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_defaultTimeout">
+            <summary>Default timeout value set in <see cref="T:System.AppContext"/>, or <see cref="F:System.Text.RegularExpressions.Regex.InfiniteMatchTimeout"/> if none was set.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_hasTimeout">
+            <summary>Whether <see cref="F:System.Text.RegularExpressions.Generated.Utilities.s_defaultTimeout"/> is non-infinite.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Utilities.IsBoundaryWordChar(System.Char)">
+            <summary>Determines whether the specified index is a boundary word character.</summary>
+            <remarks>This is the same as \w plus U+200C ZERO WIDTH NON-JOINER and U+200D ZERO WIDTH JOINER.</remarks>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Utilities.IsPreWordCharBoundary(System.ReadOnlySpan{System.Char},System.Int32)">
+            <summary>Determines whether the specified index is a boundary.</summary>
+            <remarks>This variant is only employed when the subsequent character will separately be validated as a word character.</remarks>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Utilities.StackPop(System.Int32[],System.Int32@,System.Int32@,System.Int32@)">
+            <summary>Pops 2 values from the backtracking stack.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Utilities.StackPush(System.Int32[]@,System.Int32@,System.Int32,System.Int32)">
+            <summary>Pushes 2 values onto the backtracking stack.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.Utilities.StackPush(System.Int32[]@,System.Int32@,System.Int32,System.Int32,System.Int32)">
+            <summary>Pushes 3 values onto the backtracking stack.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.WordCategoriesMask">
+            <summary>Provides a mask of Unicode categories that combine to form [\w].</summary>
+        </member>
+        <member name="P:System.Text.RegularExpressions.Generated.Utilities.WordCharBitmap">
+            <summary>Gets a bitmap for whether each character 0 through 127 is in [\w]</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_indexOfAnyStrings_OrdinalIgnoreCase_AF6AF5C3232805DAE0F964CAE39375E6D6D02C287192C86EC9CCD858551A823D">
+            <summary>Supports searching for the specified strings.</summary>
         </member>
         <member name="M:Microsoft.AspNetCore.OpenApi.Generated.DocumentationCommentIdHelper.CreateDocumentationId(System.Type)">
             <summary>

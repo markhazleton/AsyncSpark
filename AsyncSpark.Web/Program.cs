@@ -13,6 +13,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 builder.Logging.AddDebug();
+// The weather provider takes its key in the URL, and the HTTP library logs full URLs.
+builder.Services.AddLogRedaction("OpenWeatherMapApiKey");
+// That library also saves each URL, key included, to a file when this is set. Keep it off everywhere,
+// including servers that still set it in their environment.
+builder.Configuration["CsvOutputFolder"] = string.Empty;
 
 // Add services to the container.
 builder.Services.AddControllers();
@@ -75,6 +80,10 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 });
 
 builder.Services.AddMvc();
+
+// The bulk demo may only reach its approved sites, so a redirect must not lead it elsewhere.
+builder.Services.AddHttpClient(HttpGetCallService.ClientName)
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
 
 // Register HttpGetCallService with proper DI
 builder.Services.AddScoped<IHttpGetCallService>(serviceProvider =>

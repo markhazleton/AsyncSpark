@@ -89,9 +89,10 @@ Manual deployment and rollback are operator actions:
 2. Extract the publish ZIP into a new versioned release directory. Configure the service's
    working directory to that folder; do not copy repository source or build output instead.
 3. Set `ASPNETCORE_ENVIRONMENT=Production` and supply production settings/secrets through the
-   VM's protected configuration or secret provider. Set `CsvOutputFolder` to a writable location
-   on that VM and provide `OpenWeatherMapApiKey` if enabling weather calls. Keep machine-specific
-   secrets outside the ZIP.
+   VM's protected configuration or secret provider. Provide `OpenWeatherMapApiKey` if enabling weather calls.
+   `CsvOutputFolder` is no longer used: the app turns it off because the HTTP library would save the
+   API key to that folder. Delete any `curl_commands.*` files left from earlier releases. Keep
+   machine-specific secrets outside the ZIP.
 4. Start the application using the existing IIS or service configuration. For a direct loopback
    smoke check from the extracted directory, run `dotnet AsyncSpark.Web.dll --urls http://127.0.0.1:5000`.
    Keep public HTTPS and reverse-proxy/process supervision in the VM's hosting configuration.

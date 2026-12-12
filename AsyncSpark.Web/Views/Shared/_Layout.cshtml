@@ -137,52 +137,6 @@
 
 @RenderSection("Scripts", required: false)
 
-    <!-- Display TempData messages as toast notifications -->
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            @if (TempData["BulkCallSuccess"] != null)
-            {
-                <text>
-                    if (window.toastr) {
-                        const successOpId = window.asyncStats ? window.asyncStats.startOperation('Bulk API Test') : null;
-
-                        toastr.success('@TempData["BulkCallSuccess"]', 'Success', {
-                            closeButton: true,
-                            progressBar: true,
-                            timeOut: 5000
-                        });
-
-                        if (window.asyncStats && successOpId) {
-                            setTimeout(() => {
-                                window.asyncStats.completeOperation(successOpId, true, '@TempData["BulkCallSuccess"]');
-                            }, 500);
-                        }
-                    }
-                </text>
-            }
-
-            @if (TempData["BulkCallError"] != null)
-            {
-                <text>
-                    if (window.toastr) {
-                        const errorOpId = window.asyncStats ? window.asyncStats.startOperation('Bulk API Test') : null;
-
-                        toastr.error('@TempData["BulkCallError"]', 'Error', {
-                            closeButton: true,
-                            progressBar: true,
-                            timeOut: 8000
-                        });
-
-                        if (window.asyncStats && errorOpId) {
-                            setTimeout(() => {
-                                window.asyncStats.completeOperation(errorOpId, false, '@TempData["BulkCallError"]');
-                            }, 500);
-                        }
-                    }
-                </text>
-            }
-        });
-    </script>
 </body>
 
 </html>
