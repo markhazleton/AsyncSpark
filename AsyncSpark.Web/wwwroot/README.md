@@ -10,13 +10,13 @@ Part of [Make Bold Spark](https://makeboldspark.com) — built by [Mark Hazleton
 
 - **Beautiful API Documentation** - Powered by [Scalar](https://github.com/scalar/scalar)
 - **Async/Await Patterns** - Real-world examples of asynchronous programming
-- **Polly Resilience** - Retry policies, circuit breakers, and fallback strategies
+- **Polly Resilience** - Retries, timeouts, and circuit breakers with Polly 8
 - **Weather API Integration** - Live OpenWeatherMap data
 - **Clean Architecture** - Decorator pattern and dependency injection
 
 ## API Documentation with Scalar
 
-Explore the interactive API documentation at:
+Explore and test the API at:
 
 - **Scalar UI**: `/scalar/v1`
 - **OpenAPI Spec**: `/openapi/v1.json`
@@ -24,11 +24,11 @@ Explore the interactive API documentation at:
 
 ### Why Scalar?
 
-- Modern, beautiful interface
-- Multi-language code generation (C#, JS, Python, cURL, etc.)
-- Fast and responsive
-- Dark mode support
-- Mobile-friendly
+- Lightweight: one package, embedded in the app, with no extra dependencies
+- A ready-to-send test form for every endpoint
+- Response schemas and curl commands
+- A debug panel with request history and timings
+- A doc builder that exports markdown
 
 ## Technologies
 
@@ -57,7 +57,7 @@ Explore the interactive API documentation at:
 
 ### Polly Resilience
 
-- [The Polly Project](http://www.thepollyproject.org/) - .NET resilience library
+- [Polly documentation](https://www.pollydocs.org/) - .NET resilience library
 - [Retry Count Diagnostics](https://www.stevejgordon.co.uk/polly-using-context-to-obtain-retry-count-diagnostics)
 - [Retry & Circuit Breaker Patterns](https://medium.com/@therealjordanlee/retry-circuit-breaker-patterns-in-c-with-polly-9aa24c5fe23a)
 

@@ -1,0 +1,150 @@
+<p class="lead mb-3">Recover from brief failures without making a larger outage worse.</p>
+
+<div class="alert alert-info">
+    <i class="bi bi-lightbulb-fill me-2"></i>
+    <strong>Has Polly been replaced?</strong> No. Polly 8 is current, and Microsoft's resilience packages are built on it.
+    What has been replaced is the older <code>Policy</code> style of code and the
+    <code>Microsoft.Extensions.Http.Polly</code> package, which Microsoft describes as deprecated.
+</div>
+
+<h5 class="mt-4 mb-3">What to use instead</h5>
+<div class="table-responsive">
+    <table class="table table-sm align-middle">
+        <thead>
+            <tr><th scope="col">You are protecting</th><th scope="col">Use</th><th scope="col">Package</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>Most <code>HttpClient</code> calls</td><td><code>AddStandardResilienceHandler</code></td><td><code>Microsoft.Extensions.Http.Resilience</code></td></tr>
+            <tr><td>An <code>HttpClient</code> with unusual needs</td><td><code>AddResilienceHandler</code></td><td><code>Microsoft.Extensions.Http.Resilience</code></td></tr>
+            <tr><td>Slow reads that are safe to send twice</td><td><code>AddStandardHedgingHandler</code></td><td><code>Microsoft.Extensions.Http.Resilience</code></td></tr>
+            <tr><td>A database, queue, or other non-HTTP call</td><td><code>AddResiliencePipeline</code></td><td><code>Microsoft.Extensions.Resilience</code></td></tr>
+            <tr><td>A library without dependency injection</td><td><code>ResiliencePipelineBuilder</code></td><td><code>Polly.Core</code></td></tr>
+        </tbody>
+    </table>
+</div>
+
+<h5 class="mt-4 mb-3">Before and after</h5>
+<div class="row g-3">
+    <div class="col-lg-6">
+        <h6><i class="bi bi-x-circle text-danger me-2"></i>Older Polly style</h6>
+        <pre><code>services.AddHttpClient&lt;WeatherClient&gt;()
+    .AddTransientHttpErrorPolicy(policy =&gt;
+        policy.WaitAndRetryAsync(3, attempt =&gt;
+            TimeSpan.FromSeconds(
+                Math.Pow(2, attempt))));</code></pre>
+    </div>
+    <div class="col-lg-6">
+        <h6><i class="bi bi-check-circle text-success me-2"></i>Current style</h6>
+        <pre><code>services.AddHttpClient&lt;WeatherClient&gt;()
+    .AddStandardResilienceHandler(options =&gt;
+    {
+        // Never replay writes
+        options.Retry
+            .DisableForUnsafeHttpMethods();
+    });</code></pre>
+    </div>
+</div>
+
+<h5 class="mt-4 mb-3">What the standard handler does</h5>
+<p>It runs five strategies in this order, from outermost to innermost. These are the default values.</p>
+<ol>
+    <li><strong>Rate limiter:</strong> allows 1,000 requests at once and rejects the rest.</li>
+    <li><strong>Total timeout:</strong> 30 seconds for everything, including retries and waiting.</li>
+    <li><strong>Retry:</strong> up to 3 retries, starting around 2 seconds, with exponential backoff and jitter. A provider's <code>Retry-After</code> header is respected.</li>
+    <li><strong>Circuit breaker:</strong> pauses calls for 5 seconds when 10% fail, once at least 100 requests arrive within 30 seconds.</li>
+    <li><strong>Attempt timeout:</strong> 10 seconds for each try.</li>
+</ol>
+<p>Retries cover HTTP 408, 429, and 5xx responses, network failures, and attempt timeouts. Adjust the limits to how long your caller can actually wait.</p>
+
+<div class="alert alert-warning">
+    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+    <strong>The default retries every method, including POST.</strong> A timed-out write may already have succeeded, so
+    replaying it can charge a card or create an order twice. Turn those retries off unless the provider guarantees that
+    repeating the request is safe, for example with an idempotency key.
+</div>
+
+<h5 class="mt-4 mb-3">When the call is not HTTP</h5>
+<p>Register a named pipeline once, then resolve it with <code>ResiliencePipelineProvider&lt;string&gt;</code>. The first strategy added is the outermost.</p>
+<pre><code>services.AddResiliencePipeline("orders-db", pipeline =&gt; pipeline
+    .AddTimeout(TimeSpan.FromSeconds(15))      // total budget
+    .AddRetry(new RetryStrategyOptions
+    {
+        ShouldHandle = new PredicateBuilder()
+            .Handle&lt;TimeoutRejectedException&gt;()
+            .Handle&lt;DbException&gt;(ex =&gt; ex.IsTransient),
+        MaxRetryAttempts = 3,
+        BackoffType = DelayBackoffType.Exponential,
+        Delay = TimeSpan.FromMilliseconds(200),
+        MaxDelay = TimeSpan.FromSeconds(2),
+        UseJitter = true
+    })
+    .AddTimeout(TimeSpan.FromSeconds(4)));     // each attempt
+
+// Pass on the token the pipeline gives you, or its timeout cannot stop the work.
+await pipeline.ExecuteAsync(
+    async token =&gt; await SaveAsync(order, token), cancellationToken);</code></pre>
+
+<h5 class="mt-4 mb-3">Translate old code</h5>
+<div class="table-responsive">
+    <table class="table table-sm align-middle">
+        <thead><tr><th scope="col">Polly 7 style</th><th scope="col">Polly 8 style</th></tr></thead>
+        <tbody>
+            <tr><td><code>Policy</code>, <code>IAsyncPolicy</code></td><td><code>ResiliencePipeline</code></td></tr>
+            <tr><td><code>WaitAndRetryAsync</code></td><td><code>AddRetry(new RetryStrategyOptions { ... })</code></td></tr>
+            <tr><td><code>Policy.WrapAsync</code></td><td>Chain <code>Add...</code> calls on one builder</td></tr>
+            <tr><td><code>Math.Pow</code> plus <code>Random</code></td><td><code>DelayBackoffType.Exponential</code> and <code>UseJitter</code></td></tr>
+            <tr><td><code>BulkheadAsync</code></td><td><code>AddConcurrencyLimiter</code> from <code>Polly.RateLimiting</code></td></tr>
+            <tr><td><code>Context</code></td><td><code>ResilienceContext</code> with typed property keys</td></tr>
+            <tr><td><code>PolicyRegistry</code></td><td><code>AddResiliencePipeline</code> and <code>ResiliencePipelineProvider</code></td></tr>
+            <tr><td><code>AddPolicyHandler</code></td><td><code>AddStandardResilienceHandler</code> or <code>AddResilienceHandler</code></td></tr>
+        </tbody>
+    </table>
+</div>
+
+<h5 class="mt-4 mb-3">Migrate in seven steps</h5>
+<ol>
+    <li>Search for <code>Policy.</code>, <code>AddPolicyHandler</code>, <code>AddTransientHttpErrorPolicy</code>, and <code>Microsoft.Extensions.Http.Polly</code>. NuGet's deprecation check may not report that package.</li>
+    <li>Upgrade the <code>Polly</code> package to version 8. Existing policies keep working, so you can migrate gradually.</li>
+    <li>Choose <strong>one</strong> layer to retry each call. SDKs, gateways, and service meshes may already do it.</li>
+    <li>Write tests for attempt counts, permanent failures, writes, and cancellation during a wait.</li>
+    <li>Move HTTP calls to the standard handler and other calls to a pipeline, one client at a time.</li>
+    <li>Remove the old packages. Use <code>Polly.Core</code> when no older policies remain.</li>
+    <li>Compare retry counts and slow-request times in production with the previous release.</li>
+</ol>
+
+<h5 class="mt-4 mb-3">Mistakes to look for</h5>
+<ul>
+    <li><strong>Stacked retries.</strong> Three layers that each make 4 attempts can turn one request into 64.</li>
+    <li><strong>A retry that never runs.</strong> Retrying on exceptions does nothing if the service returns failures as result objects.</li>
+    <li><strong>A pipeline created per request.</strong> Its circuit breaker never sees enough traffic to open.</li>
+    <li><strong>One circuit for several providers.</strong> Add <code>SelectPipelineByAuthority()</code> when a client calls more than one host.</li>
+    <li><strong>Retrying permanent errors.</strong> A 400 or 401 will not fix itself.</li>
+</ul>
+
+<div class="alert alert-secondary">
+    <i class="bi bi-exclamation-circle me-2"></i>
+    <strong>New and experimental:</strong> version 11 of the package adds a <em>retry budget</em>, which limits retries to a
+    share of traffic (10% by default) so that an outage does not multiply load. It is off by default and reports warning
+    <code>EXTEXP0001</code>. Evaluate it for busy services, but expect the API to change.
+</div>
+
+<h5 class="mt-4 mb-3">Try it</h5>
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a href="/polly" class="btn btn-primary"><i class="bi bi-arrow-repeat me-2"></i>Watch retries in the Polly demo</a>
+    <a href="/scalar/v1" title="Opens the API documentation. Select GET /api/weather/with-retry." class="btn btn-outline-primary">Weather API with the standard handler</a>
+</div>
+<p class="small text-body-secondary">
+    This site's weather and theme calls use the standard handler; the Polly demo uses an explicit pipeline so you can see each
+    wait. The demo retries a POST only because its endpoint is a simulation that changes nothing. Both are registered in
+    <a href="https://github.com/markhazleton/AsyncSpark/blob/main/AsyncSpark.Web/Extensions/ResilienceExtensions.cs" target="_blank" rel="noopener">ResilienceExtensions.cs</a>.
+</p>
+
+<h5 class="mt-4 mb-3">Sources</h5>
+<ul>
+    <li><a href="https://learn.microsoft.com/en-us/dotnet/core/resilience/http-resilience" target="_blank" rel="noopener">Microsoft: Build resilient HTTP apps</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/dotnet/core/resilience/" target="_blank" rel="noopener">Microsoft: Introduction to resilient app development</a></li>
+    <li><a href="https://www.pollydocs.org/migration-v8.html" target="_blank" rel="noopener">Polly: Migration guide from v7 to v8</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/azure/architecture/best-practices/transient-faults" target="_blank" rel="noopener">Azure Architecture Center: Transient fault handling</a></li>
+    <li><a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2" target="_blank" rel="noopener">RFC 9110: Idempotent HTTP methods</a></li>
+    <li><a href="https://github.com/dotnet/extensions/releases/tag/v11.0.0" target="_blank" rel="noopener">.NET extensions 11.0 release notes (retry budget)</a></li>
+</ul>

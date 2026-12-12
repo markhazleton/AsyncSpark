@@ -29,11 +29,15 @@ builder.Services.AddHttpClientUtility(options =>
     options.EnableCaching = true;
     options.EnableTelemetry = true;
     options.UseNewtonsoftJson = true;
-});
+    // EnableResilience stays off: AddProviderResilience owns retries, and stacked handlers multiply attempts.
+}, client => client.AddProviderResilience());
+
+// Explicit Polly v8 pipeline for the interactive demo page
+builder.Services.AddPollyDemoPipeline();
 
 builder.Services.AddBootswatchThemeSwitcher();
 
-// Configure HttpClient with default timeout and retry policies
+// Configure HttpClient with a default timeout
 builder.Services.AddHttpClient("default", client =>
 {
   client.Timeout = TimeSpan.FromSeconds(30);
@@ -84,7 +88,7 @@ builder.Services.AddScoped<IHttpGetCallService>(serviceProvider =>
 });
 
 // Register AsyncSpark.Weather service using WebSpark.HttpClientUtility
-// Caching, telemetry, and resilience are handled by the HttpClientUtility decorator stack
+// Caching and telemetry are handled by the HttpClientUtility decorator stack; resilience by its HTTP client
 builder.Services.AddScoped<IWeatherService>(serviceProvider =>
 {
     string apiKey = builder.Configuration["OpenWeatherMapApiKey"] ?? "KEYMISSING";

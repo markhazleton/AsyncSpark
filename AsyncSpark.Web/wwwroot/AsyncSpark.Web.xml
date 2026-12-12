@@ -403,29 +403,30 @@
              **Try it**: Call this endpoint then quickly cancel the request - notice the operation stops immediately.
              </remarks>
         </member>
-        <member name="M:AsyncSpark.Web.Controllers.Api.WeatherPatternsController.GetWeatherWithRetry(System.String,System.Int32,System.Threading.CancellationToken)">
+        <member name="M:AsyncSpark.Web.Controllers.Api.WeatherPatternsController.GetWeatherWithRetry(System.String,System.Threading.CancellationToken)">
              <summary>
-             Weather call with Polly retry policy - handles transient failures
+             Weather call with the standard resilience handler - handles transient failures
              </summary>
              <param name="location">City name (e.g., "Dallas", "London")</param>
-             <param name="maxRetries">Maximum retry attempts (default: 3)</param>
              <param name="cancellationToken">Cancellation token</param>
-             <returns>Current weather data with retry information</returns>
+             <returns>Current weather data</returns>
              <remarks>
-             **Pattern**: Resilience with Polly retry policies
+             **Pattern**: Resilience configured on the HTTP client with `AddStandardResilienceHandler`
             
-             **What this shows**: How to handle transient failures (network blips, temporary API errors) by retrying with exponential backoff.
+             **What this shows**: This endpoint contains no retry code. The weather `HttpClient` is registered with
+             `Microsoft.Extensions.Http.Resilience`, which is built on Polly v8.
             
              **Key techniques**:
-             - Polly retry policy with exponential backoff (1s, 2s, 4s...)
-             - Jitter prevents "retry storms" when many clients retry simultaneously
-             - Context tracks retry count for observability
+             - A 30 second total timeout and a 10 second timeout for each attempt
+             - Up to 3 retries with exponential backoff and jitter for 408, 429, 5xx, and network errors
+             - A circuit breaker for each provider host
+             - Retries are disabled for POST, PUT, PATCH, and DELETE, where a replay could duplicate an effect
             
-             **When to use**: Any call to external services that might have transient failures.
+             **When to use**: HTTP calls to external services. For other work, build a Polly `ResiliencePipeline`.
             
-             **What can go wrong**: Without retries, temporary network issues become permanent failures for your users.
+             **What can go wrong**: Adding another retry here would multiply attempts. Use one retry layer per call.
             
-             **Try it**: The response includes `retryCount` so you can see if retries occurred.
+             **Try it**: Retries are reported in the application log by Polly's built-in telemetry.
              </remarks>
         </member>
         <member name="M:AsyncSpark.Web.Controllers.Api.WeatherPatternsController.GetMultipleCitiesWeather(System.String,System.Threading.CancellationToken)">
@@ -466,16 +467,6 @@
         <member name="F:AsyncSpark.Web.Controllers.BaseController._httpClientFactory">
             <summary>
             HTTP Client Factory for creating HTTP clients
-            </summary>
-        </member>
-        <member name="F:AsyncSpark.Web.Controllers.BaseController._httpWeatherPolicy">
-            <summary>
-            Weather Policy
-            </summary>
-        </member>
-        <member name="F:AsyncSpark.Web.Controllers.BaseController.jitter">
-            <summary>
-            Shared Jitter for retry policies
             </summary>
         </member>
         <member name="M:AsyncSpark.Web.Controllers.BaseController.#ctor(Microsoft.Extensions.Logging.ILogger,System.Net.Http.IHttpClientFactory)">
@@ -624,23 +615,29 @@
         </member>
         <member name="T:AsyncSpark.Web.Controllers.PollyController">
             <summary>
-            Controller for demonstrating the use of Polly for handling retries in HTTP requests.
+            Demonstrates an explicit Polly v8 resilience pipeline around an HTTP request.
             </summary>
         </member>
-        <member name="M:AsyncSpark.Web.Controllers.PollyController.#ctor(Microsoft.Extensions.Logging.ILogger{AsyncSpark.Web.Controllers.PollyController},System.Net.Http.IHttpClientFactory,Microsoft.Extensions.Configuration.IConfiguration)">
+        <member name="M:AsyncSpark.Web.Controllers.PollyController.#ctor(Microsoft.Extensions.Logging.ILogger{AsyncSpark.Web.Controllers.PollyController},System.Net.Http.IHttpClientFactory,Microsoft.Extensions.Configuration.IConfiguration,Polly.Registry.ResiliencePipelineProvider{System.String})">
             <summary>
             Initializes a new instance of the <see cref="T:AsyncSpark.Web.Controllers.PollyController"/> class.
             </summary>
             <param name="logger">The logger instance for logging information.</param>
             <param name="clientFactory">The HTTP client factory for creating HTTP clients.</param>
             <param name="configuration">The application configuration.</param>
+            <param name="pipelineProvider">Provides the shared pipeline registered at startup.</param>
         </member>
-        <member name="M:AsyncSpark.Web.Controllers.PollyController.Index(System.Int32,System.Int32)">
+        <member name="M:AsyncSpark.Web.Controllers.PollyController.Index(System.Int32,System.Int32,System.Threading.CancellationToken)">
             <summary>
-            Handles the GET request to the home page. Executes an HTTP POST request with retry logic.
+            Posts to the remote simulation through the resilience pipeline and shows every attempt.
             </summary>
+            <remarks>
+            This POST is safe to retry only because the simulation changes nothing. Real writes need an
+            idempotency guarantee from the provider before they are retried.
+            </remarks>
             <param name="loopCount">The number of iterations to perform in the mock operation.</param>
             <param name="maxTimeMs">The maximum time allowed for the operation, in milliseconds.</param>
+            <param name="cancellationToken">Stops attempts and backoff when the browser disconnects.</param>
             <returns>Returns the result of the operation.</returns>
         </member>
         <member name="T:AsyncSpark.Web.Extensions.ConfigurationExtensions">
@@ -735,6 +732,32 @@
             <summary>
             Gets the application base URL
             </summary>
+        </member>
+        <member name="T:AsyncSpark.Web.Extensions.ResilienceExtensions">
+            <summary>
+            Registers the two resilience approaches this site teaches: the standard HTTP handler for real
+            providers, and an explicit Polly v8 pipeline for the interactive demo.
+            </summary>
+        </member>
+        <member name="F:AsyncSpark.Web.Extensions.ResilienceExtensions.DemoPipelineKey">
+            <summary>Key used to resolve the demo pipeline from <c>ResiliencePipelineProvider</c>.</summary>
+        </member>
+        <member name="F:AsyncSpark.Web.Extensions.ResilienceExtensions.RetryLogKey">
+            <summary>Carries the per-request retry log through the shared demo pipeline.</summary>
+        </member>
+        <member name="M:AsyncSpark.Web.Extensions.ResilienceExtensions.AddProviderResilience(Microsoft.Extensions.DependencyInjection.IHttpClientBuilder)">
+            <summary>
+            Adds Microsoft's standard pipeline: rate limiter, total timeout, retry, circuit breaker, attempt timeout.
+            </summary>
+            <param name="builder">The HTTP client that calls external providers.</param>
+            <returns>The same builder for chaining.</returns>
+        </member>
+        <member name="M:AsyncSpark.Web.Extensions.ResilienceExtensions.AddPollyDemoPipeline(Microsoft.Extensions.DependencyInjection.IServiceCollection)">
+            <summary>
+            Adds the explicit Polly v8 pipeline used by the Polly demo page.
+            </summary>
+            <param name="services">The application services.</param>
+            <returns>The same collection for chaining.</returns>
         </member>
         <member name="T:AsyncSpark.Web.Middleware.EncodingMiddleware">
             <summary>

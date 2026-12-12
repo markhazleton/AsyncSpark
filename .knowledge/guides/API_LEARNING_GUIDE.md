@@ -25,14 +25,15 @@ The API endpoints are organized into **tags** in Scalar that represent progressi
 |----------|----------------|----------|
 | `GET /api/weather/slow` | Basic async with request cancellation and no explicit operation deadline | Compare with the deadline endpoint |
 | `GET /api/weather/with-timeout` | Async WITH timeout and cancellation | Set `timeoutSeconds=2`, then cancel request |
-| `GET /api/weather/with-retry` | Polly retry policies with exponential backoff | Check `retryCount` in response |
+| `GET /api/weather/with-retry` | The shared HTTP client's standard resilience handler | Compare the endpoint code with `ResilienceExtensions.cs` |
 | `GET /api/weather/multiple` | `Task.WhenAll` for concurrent operations | Request 5+ cities, note speed |
 
 **Key Takeaways:**
 - Always protect external calls with timeouts
 - Wire cancellation tokens through the call chain
 - Use `Task.WhenAll` for parallel independent operations
-- Polly retries handle transient failures automatically
+- The HTTP client owns retries, so endpoints do not add their own
+- Retry reads by default; retry writes only when repeating them is known to be safe
 
 Weather requests use HTTPS, with the city and API key encoded as separate query values.
 `IWeatherService` accepts an optional `CancellationToken` for current conditions and forecasts.
@@ -145,10 +146,10 @@ Check application health and status.
 4. Review `/api/remote/Results` for production patterns
 
 ### Path 3: Advanced Patterns
-1. Examine source code of decorator pattern in `Program.cs:68-82`
+1. Examine source code of decorator pattern in the `IHttpGetCallService` registration in `Program.cs`
 2. Study `AsyncMockService.cs:80-109` for `TaskCompletionSource` pattern
 3. Analyze `BulkCallsController.cs:28-58` for `SemaphoreSlim` usage
-4. Review Polly retry policies in `PollyController.cs:32-53`
+4. Review both resilience approaches in `ResilienceExtensions.cs`
 
 ---
 
@@ -172,7 +173,8 @@ dotnet test --filter Category=Resilience
 |-----------|---------------------|
 | `CancellationPatternsControllerTests.cs` | Cancellation, timeouts, cleanup |
 | `ConcurrencyPatternsControllerTests.cs` | Sequential vs parallel performance |
-| `PollyResilienceTests.cs` | Retry policies, transient failures, jitter |
+| `PollyResilienceTests.cs` | Individual Polly 8 strategies: retry, timeout, jitter |
+| `RegisteredPipelineTests.cs` | The configured pipelines: attempt counts, safe writes, circuit isolation, cancellation |
 
 ### Simulating Failures
 
@@ -181,24 +183,28 @@ The tests in `PollyResilienceTests.cs` show how to:
 - ✅ Test permanent failures (always fail)
 - ✅ Verify retry exhaustion
 - ✅ Test cancellation during retries
-- ✅ Combine timeout + retry policies
+- ✅ Combine timeout + retry strategies
 - ✅ Use jitter to prevent thundering herd
 
 **Example: Testing Transient Failures**
 
 ```csharp
 [TestMethod]
-public async Task RetryPolicy_SucceedsAfterTransientFailures()
+public async Task RetryStrategy_SucceedsAfterTransientFailures()
 {
-    var retryPolicy = Policy
-        .Handle<HttpRequestException>()
-        .WaitAndRetryAsync(
-            retryCount: 3,
-            sleepDurationProvider: retryAttempt =>
-                TimeSpan.FromMilliseconds(Math.Pow(2, retryAttempt) * 100));
+    var pipeline = new ResiliencePipelineBuilder()
+        .AddRetry(new RetryStrategyOptions
+        {
+            ShouldHandle = new PredicateBuilder().Handle<HttpRequestException>(),
+            MaxRetryAttempts = 3,
+            BackoffType = DelayBackoffType.Exponential,
+            Delay = TimeSpan.FromMilliseconds(100),
+            UseJitter = true
+        })
+        .Build();
 
-    var result = await retryPolicy.ExecuteAsync(
-        async () => await TransientFailureService());
+    var result = await pipeline.ExecuteAsync(
+        async token => await TransientFailureService(token), CancellationToken.None);
 
     Assert.AreEqual("Success", result);
 }
@@ -212,9 +218,9 @@ public async Task RetryPolicy_SucceedsAfterTransientFailures()
 - **Avoiding Deadlocks**: [AsyncMockService.cs:96](../../AsyncSpark/Services/AsyncMockService.cs#L96)
 - **Cancellation Tokens**: [RemoteController.cs:58-78](../../AsyncSpark.Web/Controllers/Api/RemoteController.cs#L58-L78)
 - **Task.WhenAll**: [BulkCallsController.cs:62](../../AsyncSpark.Web/Controllers/BulkCallsController.cs#L62)
-- **Polly Retries**: [PollyController.cs:32-53](../../AsyncSpark.Web/Controllers/PollyController.cs#L32-L53)
+- **HTTP Resilience**: [ResilienceExtensions.cs](../../AsyncSpark.Web/Extensions/ResilienceExtensions.cs)
 - **Semaphore Throttling**: [BulkCallsController.cs:28-58](../../AsyncSpark.Web/Controllers/BulkCallsController.cs#L28-L58)
-- **Decorator Pattern**: [Program.cs:68-82](../../AsyncSpark.Web/Program.cs#L68-L82)
+- **Decorator Pattern**: [Program.cs](../../AsyncSpark.Web/Program.cs)
 
 ### Articles
 See the [main README](../../README.md#articles--resources) for curated articles on:

@@ -160,112 +160,53 @@ public class WeatherPatternsController : ControllerBase
     }
 
     /// <summary>
-    /// Weather call with Polly retry policy - handles transient failures
+    /// Weather call with the standard resilience handler - handles transient failures
     /// </summary>
     /// <param name="location">City name (e.g., "Dallas", "London")</param>
-    /// <param name="maxRetries">Maximum retry attempts (default: 3)</param>
     /// <param name="cancellationToken">Cancellation token</param>
-    /// <returns>Current weather data with retry information</returns>
+    /// <returns>Current weather data</returns>
     /// <remarks>
-    /// **Pattern**: Resilience with Polly retry policies
+    /// **Pattern**: Resilience configured on the HTTP client with `AddStandardResilienceHandler`
     ///
-    /// **What this shows**: How to handle transient failures (network blips, temporary API errors) by retrying with exponential backoff.
+    /// **What this shows**: This endpoint contains no retry code. The weather `HttpClient` is registered with
+    /// `Microsoft.Extensions.Http.Resilience`, which is built on Polly v8.
     ///
     /// **Key techniques**:
-    /// - Polly retry policy with exponential backoff (1s, 2s, 4s...)
-    /// - Jitter prevents "retry storms" when many clients retry simultaneously
-    /// - Context tracks retry count for observability
+    /// - A 30 second total timeout and a 10 second timeout for each attempt
+    /// - Up to 3 retries with exponential backoff and jitter for 408, 429, 5xx, and network errors
+    /// - A circuit breaker for each provider host
+    /// - Retries are disabled for POST, PUT, PATCH, and DELETE, where a replay could duplicate an effect
     ///
-    /// **When to use**: Any call to external services that might have transient failures.
+    /// **When to use**: HTTP calls to external services. For other work, build a Polly `ResiliencePipeline`.
     ///
-    /// **What can go wrong**: Without retries, temporary network issues become permanent failures for your users.
+    /// **What can go wrong**: Adding another retry here would multiply attempts. Use one retry layer per call.
     ///
-    /// **Try it**: The response includes `retryCount` so you can see if retries occurred.
+    /// **Try it**: Retries are reported in the application log by Polly's built-in telemetry.
     /// </remarks>
     [HttpGet("with-retry")]
-    [ProducesResponseType(typeof(object), 200)]
+    [ProducesResponseType(typeof(CurrentWeather), 200)]
     [ProducesResponseType(400)]
-    [ProducesResponseType(408)]
     [ProducesResponseType(499)]
     public async Task<IActionResult> GetWeatherWithRetry(
         [FromQuery] string location = "Dallas",
-        [FromQuery] int maxRetries = 3,
         CancellationToken cancellationToken = default)
     {
-        if (maxRetries < 0)
-            return BadRequest(new { error = "Retry count cannot be negative", location });
-
-        var random = new Random();
-        int retryCount = 0;
-
-        var retryPolicy = Policy
-            .Handle<Exception>(ex => !(ex is OperationCanceledException))
-            .WaitAndRetryAsync(
-                maxRetries,
-                retryAttempt => TimeSpan.FromSeconds(Math.Pow(2, retryAttempt)) // Exponential backoff
-                              + TimeSpan.FromMilliseconds(random.Next(0, 1000)), // Jitter
-                onRetry: (exception, timespan, retry, context) =>
-                {
-                    retryCount = retry;
-                    _logger.LogWarning(
-                        "Retry {RetryCount}/{MaxRetries} for {Location} after {Delay}ms. Error: {Error}",
-                        retry, maxRetries, location, timespan.TotalMilliseconds, exception.Message);
-                });
-
         try
         {
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, cts.Token);
+            var weather = await _weatherService.GetCurrentWeatherAsync(location, cancellationToken);
 
-            var weather = await retryPolicy.ExecuteAsync(async token =>
-            {
-                token.ThrowIfCancellationRequested();
-                return await _weatherService.GetCurrentWeatherAsync(location, token);
-            }, linkedCts.Token);
-
-            if (!weather.Success)
-            {
-                return BadRequest(new
-                {
-                    error = weather.ErrorMessage,
-                    location,
-                    retryCount,
-                    maxRetries
-                });
-            }
-
-            return Ok(new
-            {
-                weather,
-                retryInfo = new
-                {
-                    retriesPerformed = retryCount,
-                    maxRetriesAllowed = maxRetries,
-                    succeeded = true
-                }
-            });
+            return weather.Success
+                ? Ok(weather)
+                : BadRequest(new { error = weather.ErrorMessage, location });
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            _logger.LogWarning("Request cancelled for {Location} after {RetryCount} retries", location, retryCount);
-            return StatusCode(cancellationToken.IsCancellationRequested ? 499 : 408, new
-            {
-                error = "Request cancelled or timed out",
-                location,
-                retriesPerformed = retryCount
-            });
+            return StatusCode(499, new { error = "Request cancelled by client", location });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "All retries exhausted for {Location}", location);
-            return StatusCode(500, new
-            {
-                error = "All retry attempts failed",
-                lastError = ex.Message,
-                location,
-                retriesPerformed = retryCount,
-                maxRetries
-            });
+            _logger.LogError(ex, "Error in GetWeatherWithRetry for {Location}", location);
+            return StatusCode(500, new { error = ex.Message, location });
         }
     }
 

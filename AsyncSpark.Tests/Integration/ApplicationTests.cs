@@ -132,9 +132,8 @@ public class ApplicationTests
     [DataRow("/api/weather/with-timeout", 200)]
     [DataRow("/api/weather/with-timeout?location=missing", 400)]
     [DataRow("/api/weather/with-timeout?timeoutSeconds=0", 400)]
-    [DataRow("/api/weather/with-retry?maxRetries=0", 200)]
-    [DataRow("/api/weather/with-retry?location=missing&maxRetries=0", 400)]
-    [DataRow("/api/weather/with-retry?maxRetries=-1", 400)]
+    [DataRow("/api/weather/with-retry", 200)]
+    [DataRow("/api/weather/with-retry?location=missing", 400)]
     [DataRow("/api/weather/multiple?locations=Dallas,missing", 200)]
     [DataRow("/api/weather/multiple?locations=,,,", 400)]
     public async Task WeatherEndpoints_ReturnDocumentedSuccessAndValidation(string path, int expectedStatus)

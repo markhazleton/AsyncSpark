@@ -21,7 +21,7 @@ AsyncSpark demonstrates enterprise-grade async programming patterns with enforce
 - **80% Code Coverage Enforcement**: CI/CD fails if coverage drops below threshold
 - **Modern .NET 11**: Nullable reference types, implicit usings, file-scoped namespaces, primary constructors
 - **Async Best Practices**: ConfigureAwait(false) in all library code, proper CancellationToken usage, no blocking calls
-- **Resilience Patterns**: Polly integration via WebSpark.HttpClientUtility with retry, timeout, and circuit breaker policies
+- **Resilience Patterns**: Microsoft's standard HTTP resilience handler (built on Polly 8) with retry, timeouts, and circuit breakers
 - **Clean Architecture**: Dependency injection, decorator pattern, interface-based design
 - **Interactive API Documentation**: Scalar-powered API explorer with live testing
 - **DevSpark Development Workflow**: Constitution validation, automated audits, PR reviews, feature planning
@@ -78,13 +78,13 @@ Each pattern links to specific code implementing the technique:
 
 **Test**: Demonstrated in concurrency controller tests
 
-### 5. Polly Resilience Policies
+### 5. HTTP Resilience with Polly 8
 
-**Implementation**: [Program.cs:26](AsyncSpark.Web/Program.cs#L26) via WebSpark.HttpClientUtility
+**Implementation**: [ResilienceExtensions.cs](AsyncSpark.Web/Extensions/ResilienceExtensions.cs)
 
-**Pattern**: Retry with exponential backoff, timeouts, circuit breakers for external API calls.
+**Pattern**: `AddStandardResilienceHandler` protects external HTTP calls, with retries disabled for writes and a separate circuit per host. The Polly demo page uses an explicit `ResiliencePipeline`.
 
-**Test**: [PollyResilienceTests.cs](AsyncSpark.Tests/Resilience/PollyResilienceTests.cs)
+**Test**: [RegisteredPipelineTests.cs](AsyncSpark.Tests/Resilience/RegisteredPipelineTests.cs) checks the configured behavior; [PollyResilienceTests.cs](AsyncSpark.Tests/Resilience/PollyResilienceTests.cs) demonstrates individual strategies
 
 ### 6. Decorator Pattern for Cross-Cutting Concerns
 
@@ -141,7 +141,7 @@ Interactive API documentation using Scalar v3.4.4 with OpenAPI 3.2 specification
 - OpenAPI Spec: `/openapi/v1.json`
 - Live Demo: [async.makeboldspark.com/scalar/v1](https://async.makeboldspark.com/scalar/v1)
 
-**Features**: Dark/light mode, auto-generated code examples (C#, JavaScript, Python, cURL, HTTP), tag-based organization, live request testing, mobile-friendly
+**Features**: Grouped and searchable endpoints, live request testing, response schemas, curl commands, request debug panel, markdown API doc builder
 
 ### API Endpoint Categories
 
@@ -161,7 +161,7 @@ Interactive API documentation using Scalar v3.4.4 with OpenAPI 3.2 specification
 
 **Testing**: MSTest 4.5.3, Moq 4.21.0, coverlet.collector 10.1.1 (80% coverage enforced)
 
-**Resilience**: Polly 8.9.1
+**Resilience**: Microsoft.Extensions.Http.Resilience 11.1.0 (built on Polly 8)
 
 **API Documentation**: Scalar.AspNetCore 3.4.4, Microsoft.AspNetCore.OpenApi 11.0.1
 
@@ -305,7 +305,8 @@ Current guidance lives in `.knowledge/`, including the [API learning guide](.kno
 
 **Polly Resilience**:
 
-- [Polly Project](http://www.thepollyproject.org/) - Official documentation
+- [Build resilient HTTP apps](https://learn.microsoft.com/en-us/dotnet/core/resilience/http-resilience) - Microsoft
+- [Polly documentation](https://www.pollydocs.org/) - Including the v7 to v8 migration guide
 - [Retry and Circuit Breaker Patterns](https://medium.com/@therealjordanlee/retry-circuit-breaker-patterns-in-c-with-polly-9aa24c5fe23a)
 
 **API Documentation**:

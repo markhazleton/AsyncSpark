@@ -47,7 +47,7 @@
                     <p class="mb-3">Understand concurrency and resilience patterns.</p>
                     <ul class="list-unstyled mb-4 flex-grow-1">
                         <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Parallel execution</li>
-                        <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Polly retry policies</li>
+                        <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Modern resilience with Polly 8</li>
                         <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Resource throttling</li>
                     </ul>
                     <a href="#intermediate-modules" class="btn btn-outline-primary mt-auto">
@@ -65,7 +65,7 @@
                     <ul class="list-unstyled mb-4 flex-grow-1">
                         <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Decorator pattern</li>
                         <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Complex scenarios</li>
-                        <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>Performance tuning</li>
+                        <li class="mb-2"><i class="bi bi-check2 text-primary me-2"></i>.NET 11 production practices</li>
                     </ul>
                     <a href="#advanced-modules" class="btn btn-dark mt-auto">
                         <i class="bi bi-arrow-right-circle me-1"></i> Master It
@@ -278,29 +278,12 @@
                 <h3 class="accordion-header">
                     <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#module4">
                         <i class="bi bi-shield-fill-check me-2 text-success"></i>
-                        <strong>Module 4: Resilience with Polly</strong>
+                        <strong>Module 4: Modern Resilience with Polly 8</strong>
                     </button>
                 </h3>
                 <div id="module4" class="accordion-collapse collapse show" data-bs-parent="#intermediateAccordion">
                     <div class="accordion-body">
-                        <p class="lead mb-3">Handle transient failures gracefully with retry policies.</p>
-
-                        <div class="alert alert-info">
-                            <i class="bi bi-lightbulb-fill me-2"></i>
-                            <strong>Key Concept:</strong> Network blips and temporary API errors are common. Retry policies turn transient failures into successes.
-                        </div>
-
-                        <h5 class="mt-4 mb-3">Try Retry Policies:</h5>
-                        <a href="/scalar/v1#tag/1.-Async-Basics/GET/api/weather/with-retry" class="btn btn-primary mb-3">
-                            <i class="bi bi-arrow-repeat me-2"></i>Try Weather API with Retry
-                        </a>
-
-                        <p class="mt-3">Also explore the dedicated <a href="/polly">Polly Demo Page</a> for more examples.</p>
-
-                        <div class="alert alert-success mt-4">
-                            <i class="bi bi-trophy-fill me-2"></i>
-                            <strong>Best Practice:</strong> Use exponential backoff + jitter to prevent "retry storms" when services recover.
-                        </div>
+                        <partial name="_ResilienceModule" />
                     </div>
                 </div>
             </div>
@@ -375,8 +358,23 @@
 
                         <div class="alert alert-success mt-4">
                             <i class="bi bi-code-square me-2"></i>
-                            <strong>Code Example:</strong> Check <code>Program.cs:68-82</code> in the GitHub repo to see the decorator chain setup.
+                            <strong>Code Example:</strong> Check the <code>IHttpGetCallService</code> registration in <code>Program.cs</code> in the GitHub repo to see the decorator chain setup.
                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Module 7: .NET 11 production practices -->
+            <div class="accordion-item mb-3">
+                <h3 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#module7">
+                        <i class="bi bi-clipboard-check me-2 text-success"></i>
+                        <strong>Module 7: .NET 11 Production Practices</strong>
+                    </button>
+                </h3>
+                <div id="module7" class="accordion-collapse collapse" data-bs-parent="#advancedAccordion">
+                    <div class="accordion-body">
+                        <partial name="_Net11PracticesModule" />
                     </div>
                 </div>
             </div>
@@ -410,7 +408,7 @@
                         <i class="bi bi-braces me-2"></i>Open API Documentation
                     </a>
                     <p class="text-body-secondary mt-3 small">
-                        Each endpoint includes detailed explanations, code examples, and "Try it" functionality
+                        Each endpoint includes its parameters, response codes, a test form, and a curl command
                     </p>
                 </div>
             </div>
@@ -452,7 +450,7 @@
                         <li><a href="https://markhazleton.com/blog/fire-and-forget-for-enhanced-performance" target="_blank" rel="noopener">Fire and Forget for Enhanced Performance</a></li>
                         <li><a href="https://markhazleton.com/blog/rest-runner-building-your-own-api-load-tester" target="_blank" rel="noopener">RESTRunner — Building a DIY API Load Testing Tool</a></li>
                         <li><a href="https://markhazleton.com/blog/task-list-processor" target="_blank" rel="noopener">TaskListProcessor — Enterprise Async Orchestration for .NET</a></li>
-                        <li><a href="http://www.thepollyproject.org/" target="_blank" rel="noopener">Polly Project Documentation</a></li>
+                        <li><a href="https://www.pollydocs.org/" target="_blank" rel="noopener">Polly Project Documentation</a></li>
                     </ul>
                     <h5 class="mb-3 mt-4">
                         <i class="bi bi-box-seam-fill me-2"></i>WebSpark NuGet Packages
