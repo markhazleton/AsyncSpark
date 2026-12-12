@@ -1,22 +1,33 @@
-#See https://aka.ms/containerfastmode to understand how Visual Studio uses this Dockerfile to build your images for faster debugging.
+# Build from the repository root: docker build -f AsyncSpark.Web/Dockerfile -t asyncspark .
+# See https://aka.ms/containerfastmode for how Visual Studio uses the "base" stage.
 
-FROM mcr.microsoft.com/dotnet/aspnet:6.0 AS base
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS base
+# Run without root. .NET images listen on 8080; put HTTPS in front of the container.
+USER $APP_UID
 WORKDIR /app
-EXPOSE 80
-EXPOSE 443
+EXPOSE 8080
 
-FROM mcr.microsoft.com/dotnet/sdk:6.0 AS build
+# The .NET SDK image has no Node.js, so the site's CSS and JavaScript are bundled here.
+FROM node:24-slim AS assets
+WORKDIR /src/AsyncSpark.Web
+COPY AsyncSpark.Web/package.json AsyncSpark.Web/package-lock.json ./
+RUN npm ci
+COPY AsyncSpark.Web/build.js AsyncSpark.Web/webpack.config.js ./
+COPY AsyncSpark.Web/src ./src
+RUN npm run build
+
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
-COPY ["AsyncSpark.Web/AsyncSpark.Web.csproj", "AsyncSpark.Web/"]
-COPY ["OpenWeatherMapClient/OpenWeatherMapClient.csproj", "OpenWeatherMapClient/"]
-COPY ["AsyncSpark/AsyncSpark.csproj", "AsyncSpark/"]
-RUN dotnet restore "AsyncSpark.Web/AsyncSpark.Web.csproj"
+COPY NuGet.Config Directory.Build.props ./
+COPY AsyncSpark.Web/AsyncSpark.Web.csproj AsyncSpark.Web/
+COPY AsyncSpark.Weather/AsyncSpark.Weather.csproj AsyncSpark.Weather/
+COPY AsyncSpark/AsyncSpark.csproj AsyncSpark/
+RUN dotnet restore AsyncSpark.Web/AsyncSpark.Web.csproj
 COPY . .
-WORKDIR "/src/AsyncSpark.Web"
-RUN dotnet build "AsyncSpark.Web.csproj" -c Release -o /app/build
+COPY --from=assets /src/AsyncSpark.Web/wwwroot ./AsyncSpark.Web/wwwroot
 
 FROM build AS publish
-RUN dotnet publish "AsyncSpark.Web.csproj" -c Release -o /app/publish
+RUN dotnet publish AsyncSpark.Web/AsyncSpark.Web.csproj -c Release -o /app/publish --no-restore -p:UseAppHost=false -p:SkipNpmBuild=true
 
 FROM base AS final
 WORKDIR /app

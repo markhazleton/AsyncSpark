@@ -49,8 +49,8 @@
     </EmbeddedResource>
   </ItemGroup>
 
-  <!-- NPM Build Target -->
-  <Target Name="NpmBuild" BeforeTargets="BeforeBuild">
+  <!-- NPM Build Target. The Dockerfile builds these assets in its own Node stage and skips this. -->
+  <Target Name="NpmBuild" BeforeTargets="BeforeBuild" Condition="'$(SkipNpmBuild)' != 'true'">
     <Exec Command="npm run build" />
   </Target>
 </Project>

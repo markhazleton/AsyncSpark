@@ -8,6 +8,8 @@
 **/.toolstarget
 **/.vs
 **/.vscode
+**/artifacts
+**/TestResults
 **/*.*proj.user
 **/*.dbmdl
 **/*.jfm
