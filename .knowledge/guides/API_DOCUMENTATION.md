@@ -90,7 +90,7 @@ options.Favicon = "/favicon.ico";
 
 - **Microsoft.AspNetCore.OpenApi** - Built-in .NET OpenAPI support
 - **Scalar.AspNetCore** - Modern API documentation UI
-- **.NET 10** - Latest framework features
+- **.NET 11** - Latest framework features
 
 ## Benefits
 
@@ -100,7 +100,7 @@ options.Favicon = "/favicon.ico";
 - Regular updates and improvements
 
 ### Modern Standards
-- OpenAPI 3.0/3.1 compliant
+- OpenAPI 3.2 compliant
 - Industry-standard specification
 - Wide tooling compatibility
 
@@ -198,6 +198,6 @@ Document authentication requirements:
 
 ---
 
-**Built with .NET 10 | Powered by Scalar**
+**Built with .NET 11 | Powered by Scalar**
 
 See the [API learning guide](API_LEARNING_GUIDE.md) for endpoint walkthroughs.

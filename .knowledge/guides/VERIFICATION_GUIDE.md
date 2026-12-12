@@ -13,7 +13,7 @@ source_of_truth:
 
 # Build, security, and verification
 
-Use the .NET 10 SDK, Node.js 24, npm, and PowerShell 7. From the repository root:
+Use the .NET 11 SDK, Node.js 24, npm, and PowerShell 7. From the repository root:
 
 ```powershell
 npm ci --prefix AsyncSpark.Web
@@ -32,8 +32,8 @@ coverage exclusions are configured.
 
 NuGet restores use NuGet.org for packages and advisory data. Restore audits all transitive
 dependencies and treats vulnerability advisories and unavailable audit data as errors.
-Keep the explicit WebUtilities compatibility floor until the Bootswatch dependency graph no
-longer brings the affected 2.3 packages. The serviced ASP.NET Core OpenAPI package supplies the
+WebSpark.Bootswatch 2.x no longer brings the affected ASP.NET Core 2.3 packages, so no explicit
+WebUtilities compatibility floor is needed. The serviced ASP.NET Core OpenAPI package supplies the
 patched Microsoft.OpenApi dependency. npm updates must preserve the lockfile and pass both
 the audit and the webpack build.
 
@@ -49,7 +49,7 @@ before merging; workflow configuration alone does not configure that setting.
 
 ## Publish ZIP and manual Azure VM deployment
 
-Create the package locally from the repository root using PowerShell 7, the .NET 10 SDK, and
+Create the package locally from the repository root using PowerShell 7, the .NET 11 SDK, and
 Node.js 24:
 
 ```powershell
@@ -66,7 +66,7 @@ use it only after the verification commands above, as CI does.
 The ZIP contains the publish files at its root: application DLL, dependency/runtime manifests,
 dependency assemblies, configuration defaults, and `wwwroot` assets. It is framework-dependent
 with no platform-specific apphost, following [.NET's portable DLL publishing model](https://learn.microsoft.com/en-us/dotnet/core/deploying/).
-The VM needs the ASP.NET Core 10 runtime for its operating system and architecture. An SDK or
+The VM needs the ASP.NET Core 11 runtime for its operating system and architecture. An SDK or
 Node.js installation is not needed on the VM. Windows IIS hosting additionally needs the matching
 ASP.NET Core Hosting Bundle.
 

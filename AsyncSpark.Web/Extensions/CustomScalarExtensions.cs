@@ -76,6 +76,9 @@ public static class CustomScalarExtensions
             options.Theme = ScalarTheme.Default;
             options.DefaultHttpClient = new(ScalarTarget.CSharp, ScalarClient.HttpClient);
             options.ShowSidebar = true;
+
+            // Scalar 3 adds vendor promotions, AI chat, and MCP links to the docs page by default.
+            options.HideDeveloperTools().DisableAgent().DisableMcp();
         });
         
         return app;

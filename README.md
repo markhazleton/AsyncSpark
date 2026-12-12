@@ -1,12 +1,12 @@
 # AsyncSpark
 
-Production-ready reference implementation for async/await patterns in .NET 10 with constitution-driven development practices.
+Production-ready reference implementation for async/await patterns in .NET 11 with constitution-driven development practices.
 
 [![Build, test, and package AsyncSpark](https://github.com/markhazleton/AsyncSpark/actions/workflows/main_asyncspark.yml/badge.svg)](https://github.com/markhazleton/AsyncSpark/actions/workflows/main_asyncspark.yml)
 
 ## Overview
 
-AsyncSpark demonstrates enterprise-grade async programming patterns with enforced quality standards, automated compliance auditing, and interactive API documentation. Built on .NET 10 with 80% code coverage enforcement in CI/CD.
+AsyncSpark demonstrates enterprise-grade async programming patterns with enforced quality standards, automated compliance auditing, and interactive API documentation. Built on .NET 11 with 80% code coverage enforcement in CI/CD.
 
 **Live Site**: [https://async.makeboldspark.com](https://async.makeboldspark.com) | **API Docs**: [/scalar/v1](https://async.makeboldspark.com/scalar/v1)
 
@@ -19,7 +19,7 @@ AsyncSpark demonstrates enterprise-grade async programming patterns with enforce
 
 - **Constitution-Driven Development**: Formalized coding standards enforced through automated audits
 - **80% Code Coverage Enforcement**: CI/CD fails if coverage drops below threshold
-- **Modern .NET 10**: Nullable reference types, implicit usings, file-scoped namespaces, primary constructors
+- **Modern .NET 11**: Nullable reference types, implicit usings, file-scoped namespaces, primary constructors
 - **Async Best Practices**: ConfigureAwait(false) in all library code, proper CancellationToken usage, no blocking calls
 - **Resilience Patterns**: Polly integration via WebSpark.HttpClientUtility with retry, timeout, and circuit breaker policies
 - **Clean Architecture**: Dependency injection, decorator pattern, interface-based design
@@ -133,7 +133,7 @@ AsyncSpark uses a formalized constitution to enforce coding standards and archit
 
 ## API Documentation with Scalar
 
-Interactive API documentation using Scalar v2.12.36 with OpenAPI 3.1 specification.
+Interactive API documentation using Scalar v3.4.4 with OpenAPI 3.2 specification.
 
 **Endpoints**:
 
@@ -155,19 +155,19 @@ Interactive API documentation using Scalar v2.12.36 with OpenAPI 3.1 specificati
 
 ## Technology Stack
 
-**Framework**: .NET 10.0
+**Framework**: .NET 11.0
 
 **Web**: ASP.NET Core MVC + Web API
 
-**Testing**: MSTest 4.1.0, Moq 4.20.72, coverlet.collector 6.0.4 (80% coverage enforced)
+**Testing**: MSTest 4.5.3, Moq 4.21.0, coverlet.collector 10.1.1 (80% coverage enforced)
 
-**Resilience**: Polly 8.6.5, Microsoft.Extensions.Http.Resilience 10.2.0
+**Resilience**: Polly 8.9.1
 
-**API Documentation**: Scalar.AspNetCore 2.12.36, Microsoft.AspNetCore.OpenApi 10.0.2
+**API Documentation**: Scalar.AspNetCore 3.4.4, Microsoft.AspNetCore.OpenApi 11.0.1
 
 **Azure**: Azure.Identity 1.17.1 (Key Vault integration)
 
-**Markdown**: Westwind.AspNetCore.Markdown 3.31.0
+**Markdown**: Westwind.AspNetCore.Markdown 3.41.0
 
 **External API**: OpenWeatherMap
 
@@ -179,15 +179,15 @@ AsyncSpark is powered by open-source NuGet packages authored by [Mark Hazleton](
 
 | Package | Version | Purpose |
 | ------- | ------- | ------- |
-| [WebSpark.HttpClientUtility](https://www.nuget.org/packages/WebSpark.HttpClientUtility) | 2.2.0 | Structured HTTP client with telemetry, caching, and resilience built on `IHttpClientFactory` |
-| [WebSpark.Bootswatch](https://www.nuget.org/packages/WebSpark.Bootswatch) | 1.34.0 | 25+ Bootswatch Bootstrap themes with tag helper, cookie persistence, and light/dark mode |
+| [WebSpark.HttpClientUtility](https://www.nuget.org/packages/WebSpark.HttpClientUtility) | 3.0.0 | Structured HTTP client with telemetry, caching, and resilience built on `IHttpClientFactory` |
+| [WebSpark.Bootswatch](https://www.nuget.org/packages/WebSpark.Bootswatch) | 2.5.1 | 25+ Bootswatch Bootstrap themes with tag helper, cookie persistence, and light/dark mode |
 | [WebSpark.HttpClientUtility.Crawler](https://www.nuget.org/packages/WebSpark.HttpClientUtility.Crawler) | latest | Async-first website crawler built on HttpClientUtility with CancellationToken support |
 
 ## Getting Started
 
 ### Prerequisites
 
-- .NET 10 SDK
+- .NET 11 SDK
 - Node.js 20+ (for npm build)
 - (Optional) OpenWeatherMap API key for weather endpoints
 
@@ -246,7 +246,7 @@ Generates comprehensive audit report in `.devspark.work/audit/` validating:
 **Build Steps**:
 
 1. Checkout code
-2. Setup .NET 10
+2. Setup .NET 11
 3. Setup Node.js 24
 4. Install npm dependencies (`npm ci`)
 5. Build solution (`dotnet build`)
@@ -327,4 +327,4 @@ Portfolio: [Make Bold Spark](https://makeboldspark.com)
 
 ---
 
-**AsyncSpark** — Production-ready async patterns for .NET 10 | Part of [Make Bold Spark](https://makeboldspark.com) | Built by [Mark Hazleton](https://markhazleton.com), [Make Bold Solutions](https://makeboldsolutions.com)
+**AsyncSpark** — Production-ready async patterns for .NET 11 | Part of [Make Bold Spark](https://makeboldspark.com) | Built by [Mark Hazleton](https://markhazleton.com), [Make Bold Solutions](https://makeboldsolutions.com)

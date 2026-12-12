@@ -1,6 +1,6 @@
 # Running AsyncSpark on Replit
 
-This repository targets .NET 10 and includes an ASP.NET Core web app in
+This repository targets .NET 11 and includes an ASP.NET Core web app in
 `AsyncSpark.Web`.
 
 ## Run the web app

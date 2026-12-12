@@ -1,6 +1,6 @@
 # AsyncSpark.Web
 
-Modern .NET 10 web application demonstrating async programming patterns with interactive API documentation.
+Modern .NET 11 web application demonstrating async programming patterns with interactive API documentation.
 
 Part of [Make Bold Spark](https://makeboldspark.com) — built by [Mark Hazleton](https://markhazleton.com), [Make Bold Solutions](https://makeboldsolutions.com).
 
@@ -32,7 +32,7 @@ Explore the interactive API documentation at:
 
 ## Technologies
 
-- **.NET 10** - Latest framework
+- **.NET 11** - Latest framework
 - **ASP.NET Core** - Web framework
 - **Scalar** - API documentation UI
 - **Microsoft.AspNetCore.OpenApi** - OpenAPI generation
